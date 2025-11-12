@@ -1,0 +1,696 @@
+\documentclass[12pt]{extarticle}
+
+\usepackage{graphicx} % Required for inserting images
+\usepackage[style=numeric,sorting=none]{biblatex}
+\usepackage[a4paper, total={7in, 9in}]{geometry}
+\addbibresource{bibliography.bib}
+
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{notation}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{setspace}
+
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\makeatletter
+\let\thetitle\@title
+\let\theauthor\@author
+\let\thedate\@date
+\makeatother
+\setcounter{tocdepth}{1}
+
+\begin{document}
+
+\onehalfspacing
+
+% Title Page
+\begin{titlepage}
+    \centering
+    \vspace*{2.5cm}
+    \noindent\makebox[\linewidth]{\rule{0.7\paperwidth}{0.4pt}}
+    {\Large \textbf{Advanced Topics in Reinforcement Learning} \\
+            Hierarchical Reinforcement Learning}
+    \noindent\makebox[\linewidth]{\rule{0.7\paperwidth}{0.4pt}}
+    
+    \vspace{2.5cm}
+    
+    {\large
+        Oliver Foxcroft \\
+        FXCOLI001 \\
+        Department of Computer Science \\
+        University of Cape Town \\
+    }
+
+    \large \thedate
+
+    \vspace{2.5cm}
+
+    \begin{abstract}
+        In this work we provide an overview of hierarchical reinforcement learning. We begin by discussing concepts and terminologies fundamental to reinforcement learning, then move on to deep reinforcement learning algorithms to understand the limitations of 'flat' reinforcement learning. Afterwards, we move on to seminal concepts of the hierarchical approach such as the options framework. We then discuss parameterised hierarchical approaches as well as off-policy methods that further optimise them. Finally, we conclude this work by investigating state-of-the-art approaches. 
+    \end{abstract}
+
+\end{titlepage}
+
+% Table of Contents
+\tableofcontents
+\pagebreak
+
+\section{Introduction}
+In typical reinforcement learning (RL) problems, agents act according to a policy that has been learned or created for them externally. This policy declares the action that should be taken in each configuration of the agent's environment - otherwise known as its state - to achieve a goal optimally. Basic techniques such as Q-learning have been proven \cite{Sutton2018} to converge on an optimal solution to any problem, given enough opportunity for learning. 
+
+Applications
+
+Despite the great successes that RL has seen, it is still faces fundamental issues that reduce its efficiency and restrict it from large-scale use. A notable problem in RL is skill transfer, despite an agent being fully capable of optimally performing a task in a given environment - such as moving to a certain position in a grid -  it cannot generalise to similar tasks. If we moved the goal of the agent to a different position the agent would never reach it, as it is not trained to move to that position. This is analogous to overfitting in machine learning. However, unlike overfitting in other machine learning tasks, this behaviour is not due to poorly-tuned hyperparameters, excessive model parameters, or overtraining. Rather, this is a consequence of the underlying structure of the RL policy. Thus, we can potentially address the problem of generalisation with a shift from the traditional flat policy.
+
+In hierarchical reinforcement learning (HRL), the usual monolithic policy is broken down into smaller policies that are arranged into a hierarchical structure. 
+
+
+how it solves these problems (short)
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\part{Reinforcement Learning}
+\section{Background}
+In order to understand the problem of agent learning using RL, we will first define the  terminology. We will follow the work of Sutton and Barto \cite{Sutton2018} to illustrate these key concepts. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{States and Actions}
+A state, denoted $s$, is a complete description of the configuration of an agent's environment. In any environment, the set of all possible states is denoted $\S$. An action is a decision of an agent to interact with the environment, which influences its transition to the next state. The set of available actions in an environment is dependent on the agent's state and is denoted $\A(s)$. 
+
+A simple example of an environment is a finite grid of squares. In this case, the set of states $\S$ is every square on the grid, whereas the set of actions $\A(s)$ could be defined as moving a single square in any of the four cardinal directions: up, down, left, and right. At any point, the agent knows its current position, as well as the positions of key components of the environment - a property known as full observability. This environment is often called a discrete environment because it contains a finite set of states and actions. More complex environments may employ continuous and high-dimensional spaces, as well as partial state representations. An observation is the information the agent receives at a given time - which can represent a partial or total configuration of the environment. In the grid example, we could limit the agent's knowledge of the environment by restricting its observation to the $3\times3$ grid of squares surrounding it.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Goals and Rewards}
+The goal of an agent is defined by a certain signal from the environment called the reward. A reward $r$ is a scalar that the agent receives after taking an action and reaching some goal state. This concept of assigning a reward to a goal state can be intuitively thought of as "motivation" for the agent to reach a goal. However, the objective of the agent is not to seek immediate rewards, but to maximise the total cumulative reward it receives over many steps. 
+
+In the grid example, we set up a situation where the agent would receive a positive reward (e.g. $+10$) for entering some goal state and a negative reward (e.g. $-1$) for moving to any other state. A crucial note here is that the agent does not know what reward it will receive from entering a state before entering it, and must instead rely on its memory of previous experiences to learn how to move between states optimally.  
+
+To formalise the objective of maximising cumulative reward, we define the return $G_t$, which is the total discounted reward from a time-step $t$ onward:
+\begin{equation}
+    G_t = R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+2} + ...
+\end{equation}
+Or more concisely as:
+\begin{equation}
+    G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1}
+    \label{eq:return}
+\end{equation}
+The new component $\gamma$ is called the discount factor. It is bounded by $[0,1]$ and determines the value of future rewards in the present. If $\gamma = 0$, the agent is "myopic" and only cares about immediate rewards, however if $\gamma$ is close to $1$, the agent will value future rewards almost as much as immediate ones. This is mathematically convenient as it ensures $G_t$ will always be finite and allows the agent to compare the values of an immediate and future rewards.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Markov Decision Processes}
+A Markov Decision Process (MDP) is a common framework for formalising RL problems in a fully observable environment. It is based upon the Markov property, which is given as:
+\begin{equation}
+    P(S_{t+1}=s' | S_t=s, A_t=a) = P(S_{t+1}=s' | S_t=s, A_t=a, S_{t-1}, A_{t-1}, \dots, S_0)
+    \label{markov_prop}
+\end{equation}
+which indicates that the probability of moving to the next state $s'$ is completely determined by the current state $s$ and action $a$. This means that the future dynamics of a system are independent of the past, given the present. This implies that we only require knowledge of the present to predict the future state of the environment. This property allows us to make optimal decisions using only the current state. This agent-environment interaction is illustrated in Figure \ref{fig:mdp}.
+
+When an environment satisfies the Markov property, the RL problem can be formulated as an MDP, which is formally expressed as a 6-tuple $(\S,\A ,\P ,\R ,\gamma,p_0)$, representing:
+\begin{itemize}
+    \item $\S$ is the finite set of all possible states (the state space).
+    \item $\A$ is the finite set of all possible actions (the action space).
+    \item $\P$ is the transition probability function where $\P(s'|s,a) = P(S_{t+1}=s' | S_t=s, A_t=a)$ is the probability of transitioning to state $s'$ after taking action $a$ in state $s$.
+    \item $\R$ is the reward function. In its most general form, it maps a state-action pair $(s,a)$ and resulting state $s'$ to a reward $r$.
+    \item $\gamma \in [0,1]$ is the discount factor, which determines the present value of future rewards.
+    \item $p_0$ is the starting state distribution, $p_0(s) = P(S_0=s)$, which defines the probability of starting in any given state $s$.
+\end{itemize}
+This abstract representation allows for a wide range of applicability of RL techniques to problems.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{graphics/mdp.png}
+    \caption{The agent-environment interaction in a Markov Decision Process}
+    \label{fig:mdp}
+\end{figure}
+It should be noted that this is not the only formulation of RL problems - there are many variants of MDPs that can be employed. One example is a Semi-Markov Decision Process (SMDP), which does not assume that actions will always take a single step to complete \cite{sutton_between_1999}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Policies}
+A policy $\pi$ defines the agent's behaviour. It is a mapping from each state to a probability distribution over actions - dictating which actions the agent will choose in a particular state. Policies can be broadly categorised into two types.
+A deterministic policy always chooses the same action for a given state. It is a direct mapping from a state to an action:
+\begin{equation}
+    a = \pi(s)
+\end{equation}
+A stochastic policy provides a probability for each possible action to be chosen in a given state. The agent samples from this distribution to select its action. It is defined as: 
+\begin{equation}
+    \pi(a|s) = P(A_t = a|S_t = s)
+\end{equation}
+The goal of RL is to find an optimal policy, denoted $\pi^*$, which is a policy that maximises the expected cumulative reward $G_t$ from any state. For any given MDP, there is always at least one optimal policy that is deterministic. However, stochastic policies are a critical concept in RL due to their natural integration of exploration.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Value Functions}
+It is useful to know how valuable a particular state or state-action pair as it allows us to value one policy over another. This is defined by the total expected return $G_t$ from acting according a a given policy from a given starting state. \\
+There are two primary types of values functions, defined as follows:
+\begin{enumerate}
+    \item State-Value Function: The expected return when starting in state $s$ and thereafter following the policy $\pi$:
+    \begin{equation}
+        V_\pi(s) = \mathbb{E}_\pi[G_t|S_t = s]
+        \label{eq:state-value}
+    \end{equation}
+    \item Action-Value Function: The expected return from taking a specific action $a$ in a state $s$ and thereafter following the policy $\pi$:
+    \begin{equation}
+        Q_\pi(s,a) = \mathbb{E}_\pi[G_t|S_t = s, A_t = a]
+        \label{eq:action-value}
+    \end{equation}
+\end{enumerate}
+These functions are what allow an agent to make informed decisions. They allow an agent to choose actions in states far from any goal, as an agent would be able to identify expected future value in moving closer to a goal state. The goal of most RL algorithms is to find the optimal value functions $V^*(s)$ and $Q^*(s,a)$, which represent the maximum possible expected return that can be achieved from any state or state-action pair. With an optimal action-value function, the agent can create the optimal policy $\pi^*$ by simply selecting the action that maximises the value in each state. This is known as a greedy policy:
+\begin{equation}
+    \pi^*(s) = \argmax_a Q^*(s,a)
+\end{equation}
+Therefore, by learning $Q^*(s,a)$, the agent has effectively learned to act optimally.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Bellman Equations}
+The Bellman Equations allow us to determine the value functions discussed previously. Instead of calculating the total reward for every possible sequence of actions from a given starting state, the agent can solve a much simpler problem - what is the immediate reward, and what is the value of the next state? The two forms of the Bellman Equation, corresponding to the previous value functions, are
+\begin{equation}
+    V_\pi(s) = \sum_{a \in \A} \pi(a|s) \sum_{s',r} p(s',r|s,a)\bigg[r+\gamma V_\pi(s')\bigg]
+    \label{eq:bellman_state}
+\end{equation}
+\begin{equation}
+    Q_\pi(s,a) = \sum_{s',r} p(s',r|s,a)\bigg[r+\gamma \sum_{a' \in \A} \pi(a'|s')Q_\pi(s',a')\bigg]
+    \label{eq:bellman_state-action}
+\end{equation}
+These allow us to evaluate a given policy $\pi$ across all states and state-action pairs. In order to find the optimal policy, $\pi^*$, we use the Bellman Optimality Equations  - which take the best possible action at each step.
+\begin{equation}
+    V^*(s) = \max_a \sum_{s',r} p(s',r|s,a)[r+\gamma V^*(s')]
+    \label{eq:bellman_opt_state}
+\end{equation}
+\begin{equation}
+    Q^*(s,a) = \sum_{s',r} p(s',r|s,a)[r+\gamma\max_{a'} Q^*(s',a')]
+    \label{eq:bellman_opt_state-action}
+\end{equation}
+Equation \ref{eq:bellman_opt_state-action} is particularly important. It expresses the value of the current action $a$ in terms of the value of the optimal action $a'$. This equation forms the core of the $Q$-learning algorithm - a famous and foundational algorithm for tabular reinforcement learning.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Exploration vs. Exploitation}
+By acting in an environment according to a stochastic policy, an agent can determine the values of various states and state-action pairs. Through repeated trial and error the agent can incrementally learn optimal actions in certain states - leading to the derivation of an optimal policy. Consistently choosing actions that maximise expected reward at each step is referred to as acting greedily. An issue that arises from always acting greedily is that it will never learn the value of states or state-action pairs that have not been taken before, leaving it stuck in a local optimum. To overcome this trap, agents must be encouraged to explore by taking actions in particular states it has not taken before. This is called exploration, and is an active and popular topic of research in RL. A naive strategy taken to implement exploration is the epsilon-greedy strategy. In this approach, an exploration hyperparameter $\epsilon \in (0,1)$ is defined as the probability that an agent will take a random action at any step and act greedily with probability $1-\epsilon$. Setting $\epsilon$ close to $0$ and $1$ often lead to insufficient exploration and inefficient training respectively, thus finding a balance between exploration and exploitation arises. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Reinforcement Learning Techniques}
+This section will differentiate between the various types of reinforcement learning techniques, in order to understand the motivation behind later models. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{graphics/typesofrl.png}
+    \caption{Non-exhaustive summary of modern RL algorithms. Figure taken from \cite{SpinningUp2018}}.
+    \label{fig:rl_algorithms}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Value-based Methods}
+For any given MDP with finite states and actions, there exists at least one deterministic stationary optimal policy. Value-based methods aim to discover the optimal action-value function $Q^*$, which is the action-value function in (\ref{eq:action-value}) with an optimal policy and greedy strategy. Therefore, one can derive an optimal policy from $Q^*$ by taking greedy actions according to it, such that $\pi^* = \argmax_a Q^*(s,a)$.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Policy-based Methods}
+In contrast to value-based methods, which find an optimal value function and deduce the optimal policy accordingly, policy-based methods strive to learn an optimal policy directly. This is typically accomplished with a direct search over the policy space for an optimal policy $\pi^*$. We can parameterise the optimal policy as $\pi^* \approx \pi_\theta(a,s)$ then update the parameters $\theta$ by shifting them in the direction that maximises the cumulative reward. This class of learning methods is also referred to as policy-gradient methods. The policy gradient theorem is what provides us an expression for the gradient of expected total reward (our objective $J(\theta)$) with respect to $\theta$. A common form of the policy gradient theorem is:
+\begin{equation}
+    \nabla_\theta J(\theta) = \mathbb{E}_\pi \left[ \nabla_\theta \log{\pi_\theta(a|s) \cdot Q^\pi(s,a)} \right]
+    \label{eq:policy-gradient-thrm}
+\end{equation}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Monte Carlo Methods}
+Monte Carlo (MC) methods make updates to the value function only after an entire episode has finished. At the end of each episode, the observed return $G_t$ is calculated for each state $S_t$ that was visited in the episode. The value function is then updated for each $S_t$ with the following update function:
+\begin{equation}
+    V(S_t) \leftarrow V(S_t) + \alpha \left[ G_t - V(S_t) \right]
+\end{equation}
+The $\alpha$ component is known as the learning rate, which controls the step size at each update. If this parameter is too high, the agent could overshoot the optimal state-value function $V^*(s)$ and produce poor results. If this parameter is too low, the agent will take many episodes to converge to $V^*(s)$. This technique is simple and intuitive, yet leads to sample-inefficient algorithms that are only suitable for episodic tasks.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Temporal Difference Methods}
+Temporal Difference (TD) methods learn at every step in a training episode. This is done via a technique known as bootstrapping. In bootstrapping, the observed reward and current value estimate of the next state is considered. The simplest TD update rule, TD(0), is:
+\begin{equation}
+    V(S_t) \leftarrow V(S_t) + \alpha \left[ \underbrace{R\_{t+1} + \gamma V(S_{t+1})}_{\text{TD Target}} - V(S_t) \right]
+\end{equation}
+The TD Target is analogous to an estimate of the full return $G_t$. There are several benefits to TD learning: reduced variance, faster learning, and greater variety of applications. However, the use of a current estimate $V(S_{t+1})$ introduces bias which can reduce accuracy during training by reinforcing suboptimal actions. The bias can be mitigated with an $n$-step TD algorithm, in which the value function is updated using observed rewards in addition to an estimate of the future value.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.6\linewidth]{graphics/n-TD.png}
+    \caption{TD methods are naturally extended to MC methods, making TD a "general approximation".}
+    \label{fig:n-td}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{On-Policy Learning}
+On-policy learning algorithms learn and improve their policy while using it. In this paradigm, the agent follows its current policy $\pi$ to explore the environment, then uses its experiences $(S,A,R,S')$ gathered from that exploration to update the policy $\pi$. A key implication is that the data used for learning must be collected using the most recent version of the policy. As the policy improves, the agent's behaviour changes, and the data it collected under its previous policy is typically discarded.
+
+A classic example of an on-policy algorithm is SARSA (State-Action-Reward-State-Action) \cite{rummery_-line_1994}. Its update rule for the $Q$-value is: 
+\begin{equation}
+    Q(S_t,A_t) \leftarrow Q(S_t,A_t) + \alpha[R_{t+1} + \gamma Q(S_{t+1},A_{t+1}) - Q(S_t, A_t)]
+    \label{eq:sarsa}
+\end{equation}
+This algorithm updates the value of the state-action pair $(s_t,a_t)$ based on the reward received $R_{t+1}$ and discounted value of the next state-action pair $(s_t,a_t)$. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Off-Policy Learning}
+Off-policy learning algorithms learn and improve a target policy $\pi$ while using data generated by a different behaviour policy $\mu$. The behaviour policy is typically more exploratory than the target policy to ensure it gathers a wide variety of experiences.
+
+The separation of policies allows for the agent to learn about the optimal policy hypothetically. This makes off-policy methods highly sample efficient - as they can learn from historical data collected by any policy, or even a human demonstrator. The most famous example of off-policy learning is the Q-learning algorithm, which has the following update rule.
+\begin{equation}
+    Q(S_t,A_t) \leftarrow Q(S_t,A_t) + \alpha[R_{t+1} + \gamma \max_{a'} Q(S_{t+1},a') - Q(S_t, A_t)]
+    \label{eq:q-learning}
+\end{equation}
+The crucial difference between Equation \ref{eq:sarsa} and \ref{eq:q-learning} is in the $\max_a'$ operator. Q-learning updates its value based on the best possible action it could have taken, regardless of the action it actually took. This way, it learns the value of the optimal policy $\pi^*$ even while the behaviour policy $\mu$ is exploring.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Deep Reinforcement Learning}
+This section will cover three crucial architectures in understanding modern deep RL: Deep Q-Learning Network, Monte Carlo Policy Gradient, and Actor-Critic. Each model will be motivated, its algorithm defined, and results stated.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Deep Q-Learning Network {(DQN)}}
+The DQN architecture extends upon its tabular predecessor by employing an Artificial Neural Network to estimate $Q(s,a)$, with the aim of foregoing the need to experience every state in the environment to assign it an appropriate Q-value. This is especially useful for continuous and high-dimensional environments, such as Atari games \cite{mnih_playing_2013}, which are highly difficult for typical Q-learning.
+
+At its core, the DQN is composed of three components: an online Q-network, a target Q-network, and an experience replay. While the online Q-network is frequently updated to provide accurate estimates of $Q(s,a)$, the target network serves as a baseline that allows the Q-network to improve. The experience replay stores consecutive steps as they occur during training as a tuple of the form $(state,action,reward,next\_state,done)$. During training, the agent randomly samples batches of these experiences from the buffer and uses it to update the Q-network. Through the use of the target network and experience replay during training, we achieve much more stable training.
+
+The loss function for the DQN is defined as \cite{mnih_playing_2013}:
+\begin{equation}
+    L(\theta) = \mathbb{E}\bigg[ (r+\gamma \max_{a'}Q_{\theta-}(s',a')) - Q_{\theta}(s,a) \bigg]^2
+\end{equation}
+
+\begin{algorithm}[t]
+\caption{Deep Q-Network (DQN) with Experience Replay}
+\label{alg:dqn}
+\begin{algorithmic}[1]
+\STATE Initialize replay memory $D$ to capacity $N$
+\STATE Initialize action-value function $Q$ with random weights $\theta$
+\STATE Initialize target action-value function $\hat{Q}$ with weights $\theta^- = \theta$
+\FOR{episode = 1 to $M$}
+    \STATE Initialize sequence $s_1$ and preprocessed state $\phi_1 = \phi(s_1)$
+    \FOR{$t = 1$ to $T$}
+        \STATE With probability $\epsilon$ select a random action $a_t$
+        \STATE Otherwise select $a_t = \arg\max_a Q(\phi(s_t), a; \theta)$
+        \STATE Execute action $a_t$ in emulator and observe reward $r_t$ and next state $s_{t+1}$
+        \STATE Set $\phi_{t+1} = \phi(s_{t+1})$
+        \STATE Store transition $(\phi_t, a_t, r_t, \phi_{t+1})$ in $D$
+        \STATE \COMMENT{Sample a minibatch from replay memory}
+        \STATE Sample random minibatch of transitions $(\phi_j, a_j, r_j, \phi_{j+1})$ from $D$
+        \STATE Set $y_j = 
+        \begin{cases} 
+              r_j & \text{if episode terminates at step } j+1 \\
+              r_j + \gamma \max_{a'} \hat{Q}(\phi_{j+1}, a'; \theta^-) & \text{otherwise}
+        \end{cases}$
+        \STATE Perform a gradient descent step on $(y_j - Q(\phi_j, a_j; \theta))^2$ with respect to $\theta$
+        \STATE \COMMENT{Update the target network}
+        \STATE Every $C$ steps, set $\hat{Q} \leftarrow Q$ (i.e., $\theta^- \leftarrow \theta$)
+    \ENDFOR
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Monte Carlo Policy Gradient {(REINFORCE)}}
+Unlike Q-learning, in which the value function $Q(s,a)$ is learned and a policy derived, the REINFORCE algorithm learns the policy directly via a policy gradient approach. Additionally, the agent learns by sampling over entire training episodes and using the observed rewards from that episode. The motivation behind this technique is that actions leading to better results should be more likely to be chosen at any time step and those leading to bad results should be less likely.
+
+The REINFORCE architecture involves a policy network - or actor - which aims to approximate the optimal policy. The parameters of this policy network are learned by calculating the gradient of the expected return $J(\theta)$, which can be found using the Policy Gradient Theorem:
+\begin{equation}
+    \nabla_\theta J(\theta) = \mathbb{E}_{\pi_\theta} [G_t \cdot \nabla_\theta \log{\pi_\theta(a_t|s_t)}]
+    \label{eq:pol_grad_thrm}
+\end{equation}
+The Policy Gradient Theorem provides the foundation for an update rule for gradient ascent, defined as:
+\begin{equation}
+    \theta \leftarrow \theta + \alpha \cdot G_t \cdot \nabla_\theta \log{\pi_\theta(a_t|s_t)}
+    \label{eq:reinforce_update_rule}
+\end{equation}
+
+The training process behind REINFORCE is as follows:
+\begin{enumerate}
+    \item Using the current policy network, play a single episode in entirety and store the sequence of states, actions, and rewards $(s_0,a_0,r_1,s_1,a_1,r_2,...)$.
+    \item Unroll the episode to calculate the return at each time step $G_t$, which is the sum of all future discounted rewards from step $t$ to the end of the episode.
+    \item Update the policy network's parameters $\theta$ according to the policy update rule defined in Equation \ref{eq:reinforce_update_rule}.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{REINFORCE with Baseline (Monte Carlo Policy Gradient)}
+\label{alg:reinforce}
+\begin{algorithmic}[1]
+\STATE Initialize policy network $\pi(a|s, \boldsymbol{\theta})$ with parameters $\boldsymbol{\theta}$
+\STATE Initialize value network (baseline) $V(s, \boldsymbol{w})$ with parameters $\boldsymbol{w}$
+\STATE Set policy learning rate $\alpha_\theta$ and value learning rate $\alpha_w$
+\FOR{episode = 1 to $M$}
+    \STATE Generate an episode $\tau = (s_0, a_0, r_1, \dots, s_{T-1}, a_{T-1}, r_T)$ following $\pi(\cdot|\cdot, \boldsymbol{\theta})$
+    \STATE Initialize empty list for returns $G$
+    \STATE $G_t \leftarrow 0$ \COMMENT{Initialize return for $t=T$}
+    \FOR{$t = T-1$ down to $0$}
+        \STATE $G_t \leftarrow r_{t+1} + \gamma G_{t+1}$ \COMMENT{Calculate discounted return from step $t$}
+        \STATE $\delta_t \leftarrow G_t - V(s_t, \boldsymbol{w})$ \COMMENT{Calculate the Advantage}
+        \STATE \COMMENT{Update value function (baseline) weights}
+        \STATE $\boldsymbol{w} \leftarrow \boldsymbol{w} + \alpha_w \delta_t \nabla_{\boldsymbol{w}} V(s_t, \boldsymbol{w})$
+        \STATE \COMMENT{Update policy weights}
+        \STATE $\boldsymbol{\theta} \leftarrow \boldsymbol{\theta} + \alpha_\theta \gamma^t \delta_t \nabla_{\boldsymbol{\theta}} \log \pi(a_t|s_t, \boldsymbol{\theta})$
+    \ENDFOR
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+This method is useful in its simplicity, efficiency, and intuition. However, due to the consideration of an entire episode - instead of individual experiences - the update signal can be extremely noisy. The update rule may reinforce "bad" actions if the agent received a high reward due to pure luck. High variance has been shown to lead to very slow and unstable training.
+
+However, the variance of the update signal can be reduced via a baseline - an estimate for the average return from state $s_t$. Rather than updating purely according to the discounted return $G_t$, the advantage $A_t$ is calculated as:
+\begin{equation}
+    A_t = G_t - b(s_t)
+    \label{eq:advantage}
+\end{equation}
+We can replace the return $G_t$ with the advantage $A_t$ in the update rule for a more stable update rule, defined in Equation \ref{eq:reinforce_adv_update_rule}. This stabilised update rule maintains the behaviour of the original update rule in Equation \ref{eq:reinforce_update_rule}, but discourages actions that decrease the estimated return in state $s_t$.
+\begin{equation}
+    \theta \leftarrow \theta + \alpha \cdot (G_t - b(s_t)) \cdot \nabla_\theta \log{\pi_\theta(a_t|s_t)}
+    \label{eq:reinforce_adv_update_rule}
+\end{equation}
+
+The baseline function $b$ has been defined with a running average of rewards, as well as with an additional neural network - the value network. The running average approach is weak, and does not consider state-dependence whereas the value network learns and estimates the value of being in a state. By using the calculated return $G_t$ as a target, the value network's parameters $\phi$ are updated by minimising the Mean Squared Error.
+\begin{equation}
+    L(\phi) = (G_t - V(s_t;\phi))^2
+    \label{eq:mse_value_net}
+\end{equation}
+While the introduction of a baseline vastly improves the stability and speed of training with the REINFORCE architecture, the reliance on the full Monte Carlo return $G_t$ forces us to wait until each episode is completed before training and results in a much slower training time than Temporal Difference methods. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Actor-Critic}
+In REINFORCE we saw that implementations used a Critic - a neural network trained to estimate the expected value of a state - could be used to stabilise training. In Actor-Critic methods, the policy network (Actor) and the value network (Critic) are trained with Temporal Difference methods that allow for faster training. 
+
+The training process for the Actor-Critic architecture is as follows:
+\begin{enumerate}
+    \item The Actor chooses an action according to its policy $\pi(a_t|s_t)$.
+    \item With the new state $s_{t+1}$ and immediate reward $r_{t+1}$, the TD error $\delta_t$ is computed:
+    \begin{equation}
+        \delta_t = [R_{t+1} + \gamma V(s_{t+1})] - V(s_t)
+    \end{equation}
+    \item Both components are trained using the $\delta_t$. The Critic aims to bring it at close to $0$ as possible, while the Actor adjusts its policy to make $a_t$ more likely if $\delta_t>0$ and less likely if $\delta_t<0$.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{One-Step Actor-Critic (TD-AC)}
+\label{alg:ac}
+\begin{algorithmic}[1]
+\STATE Initialize policy network $\pi(a|s, \boldsymbol{\theta})$ (Actor) with parameters $\boldsymbol{\theta}$
+\STATE Initialize value network $V(s, \boldsymbol{w})$ (Critic) with parameters $\boldsymbol{w}$
+\STATE Set policy learning rate $\alpha_\theta$ and value learning rate $\alpha_w$
+\STATE Set discount factor $\gamma$
+\FOR{episode = 1 to $M$}
+    \STATE Initialize state $s$
+    \STATE $I \leftarrow 1$ \COMMENT{Discount factor for the step}
+    \WHILE{$s$ is not terminal}
+        \STATE Sample action $a \sim \pi(\cdot|s, \boldsymbol{\theta})$
+        \STATE Take action $a$, observe reward $r$ and next state $s'$
+        \STATE \COMMENT{Calculate the TD Error (Advantage)}
+        \STATE $\delta \leftarrow r + \gamma V(s', \boldsymbol{w}) - V(s, \boldsymbol{w})$ \quad (Set $V(\text{terminal state}) = 0$)
+        \STATE \COMMENT{Update the Critic}
+        \STATE $\boldsymbol{w} \leftarrow \boldsymbol{w} + \alpha_w \delta \nabla_{\boldsymbol{w}} V(s, \boldsymbol{w})$
+        \STATE \COMMENT{Update the Actor}
+        \STATE $\boldsymbol{\theta} \leftarrow \boldsymbol{\theta} + \alpha_\theta I \delta \nabla_{\boldsymbol{\theta}} \log \pi(a|s, \boldsymbol{\theta})$
+        \STATE $I \leftarrow \gamma I$ \COMMENT{Update the discount factor}
+        \STATE $s \leftarrow s'$
+    \ENDWHILE
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+Actor-Critic boasts greater stability and sample efficiency than the previous methods, and many modern architectures employ this method. A popular example of an Actor-Critic architecture is Proximal Policy Optimisation (PPO), which restricts how much a new policy can differ from a current one.
+
+\part{Hierarchical Reinforcement Learning}
+In this second chapter, we will first motivate and then explain HRL from its foundational frameworks - options, MAXQ decomposition, and fuedal RL - move on to deep learning approaches - h-DQN, Option-Critic, FuN - then investigate advanced techniques used to stabilise deep HRL training - HIRO, SAC-X, HAC, DAC - and finally cover approaches to HRL taken in state-of-the-art models. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Why HRL?}
+While traditional RL methods have seen successes, many challenges remain. Three major challenges faced by these methods are:
+\begin{enumerate}
+    \item Sparse Rewards \& Long-Term Credit Assignment: Some environments only reward agents after long action sequences, and it is difficult to pinpoint which actions were ideal and which were not.
+    \item Inefficient Exploration: In complex environments where the state space is extremely large, an agent would need a massive amount of training episodes to find an optimal sequence of actions through random exploration.
+    \item Poor Generalisation: Agents cannot generalise from one task to another, even if those tasks are extremely similar. The agent would need to be retrained for every task before being able to perform it efficiently.
+\end{enumerate}
+
+In Hierarchical RL, the sole actor is broken up into multiple actors and placed in a hierarchy. In doing so, the above challenges are addressed.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Foundations of HRL}
+In this section we will cover the foundations of HRL, specifically the options framework and MAXQ decomposition. These frameworks form the building blocks of HRL and further research is based off their successes.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Options Framework}
+The Options Framework \cite{sutton_between_1999} offers an abstraction of the typical single-time-step actions, referred to as primitive actions, by expanding on the agent's set of available choices. Rather than being restricted to primitive actions (e.g. a single step, applying a specific torque to a motor), the agent is provided with a repertoire of complex actions that can span multiple time steps. These options are analogous to subroutines, and can represent high-level, goal-oriented behaviours. By reasoning at a higher level of abstraction, an agent can plan more efficiently, generate shorter plans, explore the state space in a structured and meaningful way, and propagate reward information much more rapidly.
+
+This approach does not replace existing RL formalisms, rather it extends upon it by providing a unified framework. Primitive actions exist in tandem with options as a specific case, allowing for more flexible and complex behaviour without significantly decreasing learning efficiency. The concept of options also allow for more clarity in understanding the reasoning behind agent actions.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{The Option Triplet}
+An option, denoted $o$, is formally defined as a 3-tuple $(I, \omega, \beta)$ which provides a complete specification of a temporally abstract action. Details of each component are as follows:
+\begin{itemize}
+    \item Initiation Set $(I)$: The set of states $s$ in the state space $\S$ where the option $o$ can be initiated. This is the precondition that restricts the availability of an option to situations where it is possible to execute. This may be used restrict the option to only be invoked in relevant states. We also denote the set of executable options in state $s$ as $\O_s$
+    \item Intra-Option Policy $(\omega)$: As the name suggests, this policy dictates the agent's behaviour while the option $o$ is active. This definition allows for both deterministic and stochastic sub-policies.
+    \item Termination Set $(\beta)$: Specifies the probability that the option $o$ will terminate upon entering some state $s$. This allows for flexible, state-dependent termination rather than time-dependent termination. 
+\end{itemize}
+An example of an option in a FourRooms environment could be to "go to opposite door", which could be defined for each of the four rooms going in either direction for a total of eight hallway options. The initiation set $I$ of such an option is the starting hallway, along with the connecting room, the intra-option policy $\omega$ directs the agent to take the shortest path to the other hallway, and the termination set $\beta$ dictates that the option is guaranteed to halt upon visiting the other hallway. This description can be seen in Figure \ref{fig:option_policy}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{graphics/option_policy.png}
+    \caption{The policy underlying a hallway option, taken from \cite{sutton_between_1999}.}
+    \label{fig:option_policy}
+\end{figure}
+
+ For any option $o$ starting in state $s$, we can write the probability of $o$ terminating in state $s'$ as $p_{ss'}^o$, together with a measure of how delayed that outcome is relative to $\gamma$. This is written as 
+ \begin{equation}
+     p_{ss'}^o = \sum_{k=1}^\infty p(s', k) \gamma^k
+ \end{equation}
+ where $p(s', k)$ is the probability of the option terminating in $s'$ after $k$ steps.
+ 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{Semi-Markov Decision Processes} \label{sec:SMDPs}
+The temporal abstraction provided by the introduction of options fundamentally alter the decision-making process. While beneficial, it forces us to move away from the simple MDP we had previously relied upon. The time taken between actions has become a variable, $\tau$, corresponding to the duration of the executed option. This property shifts us from an MDP to a Semi-Markov Decision Process (SMDP), pioneered by Bradtke and Duff \cite{bradtke_reinforcement_nodate}, Mahadevan et al. \cite{mahadevan_self_1997}, and Parr \cite{parr_hierarchical_1998}. With options, we can view the agent's interaction with the world from a low-level trajectory of states and primitive actions within an MDP, and from a high-level trajectory of states and options within an SMDP - where transitions correspond to the entire execution of an option. This is represented in Figure \ref{fig:smdp_steps}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{graphics/smdp.png}
+    \caption{MDPs have trajectories composed of small, discrete-time transitions, whereas SMDP trajectories have larger, continuous-time transitions. Options allow for an MDP trajectory to be analysed in either. Taken from \cite{sutton_between_1999}.}
+    \label{fig:smdp_steps}
+\end{figure}
+
+Using multi-time models such as this, we can write corresponding Bellman equations for general policies and options. First, the state-value function is written
+\begin{equation}
+    V^\mu(s) = \sum_{o=\O_s}\mu(s,o)\left[ r_s^o + \sum_{s'}p_{ss'}^o V^\mu(s') \right]
+    \label{eq:bellman_state_option}
+\end{equation}
+where $r_s^o$ is the reward due to taking $o$ in $s$. This is analogous to Equation \ref{eq:bellman_state}. The corresponding state-action Bellman equation for the value of an option $o$ in state $s \in I$ is
+\begin{equation}
+    Q^\mu (s,o) = r_s^o + \sum_{s'}p_{ss'}^o \sum_{o=\O_s}\pi(s',o') Q^\mu (s',o')
+    \label{eq:bellman_state-action_option}
+\end{equation}
+With these, we can derive optimal value functions and learning functions. Specifically, the state-option Bellman optimality equation is written
+\begin{equation}
+    Q_\O^*(s,o) = r_s^o + \sum_s' p_{ss'}^o \max_{o'\in\O} Q_\O^*(s',o')
+\end{equation}
+This forms the basis for planning with options, and for learning algorithms such as SMDP Q-learning:
+\begin{equation}
+    Q(s, o) \leftarrow Q(s, o) + \alpha \left[ r + \gamma^{\tau} \max_{o' \in \O_{s'}} Q(s',o') - Q(s,o) \right]
+    \label{eq:smdp_q-learning}
+\end{equation}
+The key difference from the standard Q-learning rule \ref{eq:q-learning} lies in its use of a multi-step discounted factor $\gamma^\tau$ for the value of the next state.
+
+The dual perspective offered by SMDPs, while powerful, does not come without a cost. The SMDP formalism provides the necessary mathematical foundation to handle variable-time actions, yet learning algorithms designed for SMDPs, such as \ref{eq:smdp_q-learning}, can be less stable and more sample-inefficient than MDPs. One reason for this is discounting, where variable-time actions lead to future rewards being discounted by $\gamma^\tau$, subsequently introducing high variance into value estimates. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{Intra-Option Learning}
+A useful attribute of options is that they do not need to be treated as opaque, indivisible units. It is possible to learn from fragments of experience generated during an option's execution. This is known as intra-option learning and is similar in principle to off-policy learning. Take the hallway example shown in Figure \ref{fig:option_policy}, the segment of the agent's trajectory that takes this option can be used to update the value functions for an option that takes the agent to the center of the room. This allows for much greater sample efficiency, as a single training episode can be used to simultaneously update the models of value functions for many options, as opposed to only those that were followed. This is possible because their internal policies are defined over the same primitive actions, so their effects may be modeled and learned from any relevant experience.
+
+A simple example of intra-option learning is \textit{one-step intra-option model learning}, where the model learns to estimate the reward $r_s^o$ and transition probability $p_{ss'}^o$. These are estimated with the temporal-difference update rules
+\begin{equation}
+    \hat{r}_{s_t}^o \leftarrow \hat{r}_{s_t}^o + \alpha \left[ r_{t+1} + \gamma \left(1-\beta(s_{t+1})\right) \hat{r}_{s_{t+1}}^o - \hat{r}_{s_t}^o \right]
+\end{equation}
+and
+\begin{equation}
+    \hat{p}^o_{s_t x} \leftarrow \hat{p}^o_{s_t x} + \alpha \left[ \gamma (1 - \beta(s_{t+1})) \hat{p}^o_{s_{t+1}x} + \gamma \beta(s_{t+1}) \delta_{s_{t+1}x} - \hat{p}^o_{s_t, x} \right]
+\end{equation}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{Learning Options}
+A drawback of the Options Framework - at least in its introduction - is that we must explicitly define options before we may begin to learn with them. While possible, hand-crafting options requires significant domain expertise, is not scalable to complex environments, and defeats the purpose of autonomous learning. The benefits provided by options can only be harnessed if an agent can also discover a set of useful and reusable skills through its own interactions with the environment. 
+
+A basic approach taken by Stolle and Precup \cite{goos_learning_2002} involved identifying frequently visited "bottleneck" states, treating them as subgoals, and creating options over them. This was based on the intuition that, if states appear frequently on trajectories to \textit{random} tasks, then they may be important. Similarly, McGovern and Barto \cite{mcgovern_automatic_2001}, employed diverse density to identify bottleneck states instead. By seeking states that appear frequently on successful trajectories - implying that the state is important for solving a task - as well as part of many different successful trajectories, they built an algorithm to find useful and diverse subgoals. These techniques allowed for end-to-end automated learning with options, that saw a significant increase in sample efficiency in training \cite{goos_learning_2002}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{graphics/options_vs_primitive.png}
+    \caption{Episode lengths for an empty gridworld environment, the goal state was changed every 150 steps. The left panel displays performance during training, and the right panel shows the performance of the learned greedy policy. Both models were trained using Q-learning. Taken from \cite{goos_learning_2002}.}
+    \label{fig:opt_vs_act}
+\end{figure}
+
+Another approach involves identifying "landmark" or "prototypical" states that are centrally located within well-connected regions. This is based on the intuition that an option that navigates to a landmark state effectively gives it easy access to the entire surrounding region, making subsequent exploration more efficient. This approach was considered by Ramesh et al. \cite{ramesh_successor_2019}, which leverages an encoded representation of the expected discounted future state occupancy from any given state - named Successor Representations (SR). Through cluster analysis of the SR vectors of many states, their method identified groups of states that led to similar futures. The centers of these clusters represented landmark subgoals.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{MAXQ Decomposition}
+Breaks down value functions so we can attribute certain components of the reward to certain parts of the model (i.e. this part goes to manager, rest to worker)
+Another seminal framework in HRL is the MAXQ value function decomposition \cite{dietterich_hierarchical_2000}, developed by Diettrich. Its central idea is to break down a single, monolithic MDP into a hierarchy of smaller, more manageable sub-MDPs. It operates on a manually-designed task hierarchy, formalised as a graph.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{The MAXQ Graph}
+The MAXQ graph is composed of two primary types of nodes:
+\begin{itemize}
+    \item Max Nodes: Represents subtasks or primitive actions at the lowest level. Each Max node learns the value of completing its own subtask, independently of why it was called.
+    \item Q Nodes: Represent the actions available within a subtask. Each Q Node learns the value of executing its own action in the context of its parent subtask.
+\end{itemize}
+This structure allows the framework to learn which sequence of subtasks efficiently solves the overall problem, while also learning the best sequence of primitive actions within each subtask.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{graphics/maxq_graph.png}
+    \caption{Example of a MAXQ value function decomposition from Diettrich}
+    \label{fig:maxq_graph}
+\end{figure}
+
+\subsubsection{Decomposing Value}
+With a MAXQ graph - like the one in Figure \ref{fig:maxq_graph} - we can formally decompose the standard action-value function \ref{eq:action-value} into two distinct additive components. For a given hierarchical policy $\pi$, the value of taking action $a$ within a parent task $i$ from state $s$ is given as:
+
+\begin{equation}
+    Q^\pi(i,s,a) = V^\pi(s,a) + C^\pi(i,s,a)
+\end{equation}
+
+The two components we see here are:
+\begin{itemize}
+    \item Projected Value Function $V^\pi(s,a)$: This term represents the intrinsic value of completing the subtask, independent of the overall goal.
+    \item Completion Function $C^\pi(i,s,a)$: This term represents the value of the remainder of the parent task $i$.
+\end{itemize}
+Unlike typical HRL - and RL - frameworks that strive for global optimality, MAXQ has a more relaxed criterion known as recursive optimality. In this case, a policy is considered recursively optimal if the policy for each subtask is optimal using its child policies. This distinct behaviour means that an optimal policy found with MAXQ may not be globally optimal, however it allows for state abstraction that enables learning subtasks without context. This makes it far simpler and more efficient than other HRL frameworks.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Feudal Reinforcement Learning}
+Finally, the Feudal Reinforcement Learning architecture proposed by Dayan and Hinton \cite{dayan_feudal_nodate} is one that employs a rigid, command-based hierarchy inspired by feudal societal structures. It consists of hierarchically-arranged policies operating at different levels of temporal and spatial abstraction. At the top level, a "manager" policy receives a representation of the state $s$ and outputs a goal $g$, which is fed to the policy below it. At the lowest level, a "worker" policy receives a goal state $g$ along with the current state $s$ and chooses an action to achieve the goal. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{graphics/feudal_hierarchy.png}
+    \caption{This shows how a simple maze environment may be represented at different levels of a hierarchy. The 'U' shape is a barrier, and the shaded square is the goal. Taken from \cite{dayan_feudal_nodate}.}
+    \label{fig:fuedal_rl}
+\end{figure}
+
+Workers typically receive an intrinsic reward upon reaching the goal set out by its manager policy. This shields it from external - potentially sparse - rewards from the environment, which are instead received by the highest policy.
+
+Higher-level policies operate at slower timescales, thus a low-level policy will have multiple steps to complete a goal set by its manager. Much like options, this temporal abstraction allows for shorter sequences of tasks that are easier to propagate reward information through. Additionally, manager policies rely on a state abstraction that simplify high-level planning.
+
+% Goal conditioned HRL
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Parameterising HRL with Neural Networks}
+In this section we shift from tabular learning to deep-learning. We will first cover the basic Hierarchical DQN (h-DQN), then the Option-Critic architecture, then finally Fuedal Networks (FuN).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Deep Options Learning}
+The Option-Critic architecture \cite{bacon_option-critic_2016} marked a significant conceptual leap from explicit subgoal identification techniques to end-to-end learning of all option components. Both the intra-option policies and termination conditions are parameterised using neural networks. The parameters are then updated simultaneously according to an options-equivalent form of the policy gradient theorem \ref{eq:policy-gradient-thrm}. 
+
+The architecture learns three distinct sets of parameters: the high-level policy over options or option-value function $Q_\Omega(s,\omega)$, the intra-option policies $\pi_\omega(a|s)$, and the termination conditions $\beta_\omega$. The most exceptional component of the option-critic architecture is how it learns $\beta_\omega$ based off of an advantage function of the option $\omega$. This advantage is defined as the value of aborting the current option and switching to a new one:
+\begin{equation}
+    A(s,\omega)=V_\Omega(s) - Q_\Omega(s,\omega)
+    \label{eq:option-advantage}
+\end{equation}
+If $A(s,\omega)$ is positive, then it is advantageous to terminate and pick a better option. If it is negative, then continuing with the current option is better. This difference can be seen in (\ref{alg:oc})
+
+\begin{algorithm}
+\caption{Option-critic with tabular intra-option Q-learning}
+\begin{algorithmic}[1]
+\STATE $s \leftarrow s_0$
+\STATE Choose $\omega$ according to an $\epsilon$-soft policy over options $\pi_{\Omega}(s)$
+\REPEAT
+    \STATE Choose $a$ according to $\pi_{\omega,\theta}(a \mid s)$
+    \STATE Take action $a$ in $s$, observe $s'$, $r$
+    \STATE
+    \STATE \textbf{1. Options evaluation:}
+    \STATE $\delta \leftarrow r - Q_{U}(s, \omega, a)$
+    \IF{$s'$ is non-terminal}
+        \STATE $\delta \leftarrow \delta + \gamma (1 - \beta_{\omega, \theta}(s')) Q_{\Omega}(s', \omega) + \gamma \beta_{\omega, \theta}(s') \max_{\omega'} Q_{\Omega}(s', \omega')$
+    \ENDIF
+    \STATE $Q_{U}(s, \omega, a) \leftarrow Q_{U}(s, \omega, a) + \alpha \delta$
+    \STATE
+    \STATE \textbf{2. Options improvement:}
+    \STATE $\theta \leftarrow \theta + \alpha_{\theta} \frac{\partial \log \pi_{\omega, \theta}(a \mid s)}{\partial \theta} Q_{U}(s, \omega, a)$
+    \STATE $\vartheta \leftarrow \vartheta - \alpha_{\vartheta} \frac{\partial \beta_{\omega, \vartheta}(s')}{\partial \vartheta} (Q_{\Omega}(s', \omega) - V_{\Omega}(s'))$
+    \STATE
+    \IF{$\beta_{\omega, \theta}$ terminates in $s'$}
+        \STATE choose new $\omega$ according to $\epsilon$-soft($\pi_{\Omega}(s')$)
+    \ENDIF
+    \STATE $s \leftarrow s'$
+\UNTIL{$s'$ is terminal}
+\label{alg:oc}
+\end{algorithmic}
+\end{algorithm}
+
+This approach saw considerable improvements over 'flat' deep RL approaches in terms of generalisation. It learned new goals faster and converged to shorter paths in the four-rooms domain when compared to SARSA(0) and AC-PG. It was also shown that the number of options was a hyperparamter that should be tuned carefully to avoid degenerate solutions - such as a single option that solves an entire solution, or options that terminate in a single step.
+
+% Double Actor-Critic
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Hierarchical DQN}
+The h-DQN was first presented by Kulkarni et al. \cite{kulkarni_hierarchical_2016} as a framework for integrating hierarchical value functions with intrinsically motivated deep reinforcement learning. It used a 2-level hierarchy inspired by Feudal RL - the high-level "Meta-Controller" and low-level "Controller". At each step of the Meta-Controller ($h$ time steps), its DQN takes in the full state $s_t$ and chooses a goal for the low-level policy to accomplish $g_t$. This goal state is communicated to the Controller's DQN along with the full state $s_t$. Upon reaching the goal within $h$ time steps, the Controller receives an intrinsic reward and an intrinsic punishment if not. The Meta-Controller is instead trained with the extrinsic reward to learn what goals are useful for solving the overall task.
+
+Similarly to the intrinsic motivation of agents in curiosity-based RL \cite{pathak_curiosity-driven_2017}, the h-DQN boasts greater performance and sample efficiency in sparse-reward environments. Kulkarni et al. \cite{kulkarni_hierarchical_2016} presented this when they found significant improvements over similar 'flat' DQNs in the classic ATARI game 'Montezuma's Revenge!'
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Feudal Networks}
+Another landmark architecture inspired by feudal RL is FeUdal Networks (FuN) proposed by Vezhnevets et al. \cite{vezhnevets_feudal_2017}. It also employs a 2-level hierarchy, but differs from the h-DQN in its underlying neural network structure and goal structure. Its high-level policy "Manager" sets an abstract goal - a direction, rather than a state - for the low-level policy "Worker" to achieve via primitive actions. At each step, the Worker receives an intrinsic reward for each action taken that moves the agent with the goal direction set by the manager. Additionally, the models underlying these components are recurrent neural networks that maintain a hidden state containing information about the agent's history.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Implementing Experience Replays}
+It has been seen in previous works \cite{haarnoja_soft_2018}\cite{zhao_sim--real_2020} that off-policy algorithms boast greater sample efficiency than their on-policy counterparts. The deep HRL models presented in the previous section were all on-policy techniques due to a crucial problem known as non-stationarity. When multiple communicating policies are trained in parallel, the semantic meanings of goals become volatile. For higher-level policies this means that a goal issued in the past would result in a vastly different resulting state if issued in the present. When this non-stationarity is not handled appropriately, agent performance fluctuates greatly and learning becomes inefficient as the agent must learn the value of actions many times.
+
+In this section, we will cover techniques that address this issue to make off-policy HRL algorithms more stable.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Off-policy Correction}
+A powerful and flexible technique used by the HIRO algorithm by Nachum et al. \cite{nachum_data-efficient_2018} is goal relabeling. To ensure that previous experiences are accurate to current policy configurations, the trajectory associated with that experience is compared to those created by feeding different goal states to the lower-level policies. The goal vector in the experience is then relabeled to the one that produces the most similar trajectory with current policies. While this is a particularly brute-force solution, it garnered results that far exceeded FuN \cite{vezhnevets_feudal_2017}, stochastic neural networks for HRL (SNN4HRL) \cite{florensa_stochastic_2017}, and VIME \cite{houthooft_vime_2017} in the Ant Gather, Ant Maze, Ant Push, and Ant Fall environments. However, it has been shown in tests that this technique results in poor performance \cite{abramowitz_towards_2022}, yet was a promising result that motivated future research into off-policy correction methods for HRL.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Hindsight Transitions}
+In an effort to overcome the excessive trajectory sampling present in HIRO while maintaining the ability to train multiple policies in parallel, Levy et al. \cite{levy_learning_2019} designed the Hierarchical Actor Critic (HAC) architecture that extends upon the Hindsight Experience Replay (HER) presented by Andrychowicz et al. \cite{andrychowicz2018hindsightexperiencereplay}. HER reinterprets past experiences as if the agent was trying to achieve another goal. The typical experience tuple is $(s,a,r,s',g)$ where $g$ represents the original goal. After an episode, $g$ is replaced with an alternative goal $g'$ - for example, the goal actually achieved at the end of the episode. Then, the reward is recomputed
+\begin{equation}
+    r' = r(s,a,s',g')
+\end{equation}
+and a modified transition $(s,a,r',s',g')$ is stored in the replay buffer.
+
+The HAC architecture introduced two mechanisms to combat non-stationarity: hindsight action transitions and hindsight goal transitions which are inspired by HER. Hindsight action transitions relabel the actions taken by a high-level policy and its intended subgoal with whatever state that was actually achieved by the low-level policy - this distinction between intended subgoals and actuall actions can be seen in Figure \ref{fig:robot_hac}. This simulates the transition function with an optimal low-level policy that supplements the high-level policy's learning. By providing the high-level policy with experiences that represent feasible transitions, it learns to produce feasible subgoals. On the other hand, hindsight goal transitions copies and relabels transitions in the experience replay for all levels of the policy hierarchy. This way, each policy can learn from its failures and learn faster.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{graphics/robot_hac.png}
+    \caption{An example trajectory for a toy robot. The tic marks along the trajectory show the states visited after each primitive action. The pink circles represent the original subgoal actions whereas the gray circles represent subgoal states reached by the low-level policy in hindsight. Taken from \cite{levy_learning_2019}.}
+    \label{fig:robot_hac}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Meaningful Subgoals with Causality}
+A recent topic of interest in HRL involves its intersection with causality. Subgoals can represent intermediate states that inevitably lead to the final goal, thus we can consider reaching them in the correct order to cause the goal state being reached. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Why consider it?}
+Problems that can be broken down into subgoals (due to hierarchical structure) can be represented as a causal graph.
+
+By learning this graph, a higher-level policy can prioritise meaningful subgoals at a given time, based on the subgoals already completed.
+
+By learning the causal structure of long tasks, agents can generalise across tasks faster and avoid repeat action through counterfactual reasoning in planning.
+
+This is especially useful in long-horizon, sequential decision-making tasks, where certain subgoals must be achieved before others.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Results of Causality-Based Subgoals}
+
+\subsubsection{Causality-Driven HRL (CDHRL)}
+Discovers the causal graph over environment variables
+
+\subsubsection{D3HRL}
+Uses conditional independence testing to prune spurious subgoals
+
+\subsubsection{HRL with Causal Intervention {(HRC)}}
+Discovers the causal graph over manually-defined subgoals
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusions}
+In this work we presented hierarchical reinforcement learning as an alternative to typical 'flat' architectures as a concept that accelerates training, facilitates stable exploration, and boasts greater generalisation. We first covered the basics of reinforcement learning to understand the processes that drive its success, along with hallmark implementations that showcase the ability of RL. We then motivated hierarchical over monolithic policies in terms of training efficiency. The foundational frameworks of HRL were formalised and explored before covering parameterised deep HRL - which presented results that exceeded typical deep RL architectures in long-horizon tasks. Multiple techniques for off-policy learning in HRL were explored that gave models far greater sample efficiency than previous implementations. Finally, state-of-the-art techniques were investigated, with a focus on recent work involving causality theory and its importance in creating unique, useful subgoals for hierarchical models.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Acknowledgments}
+Acknowledge any help
+
+\printbibliography
+
+\appendix
+
+\end{document}
