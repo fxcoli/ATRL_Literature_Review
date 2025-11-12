@@ -407,7 +407,7 @@ The training process for the Actor-Critic architecture is as follows:
 Actor-Critic boasts greater stability and sample efficiency than the previous methods, and many modern architectures employ this method. A popular example of an Actor-Critic architecture is Proximal Policy Optimisation (PPO), which restricts how much a new policy can differ from a current one.
 
 \part{Hierarchical Reinforcement Learning}
-In this second chapter, we will first motivate and then explain HRL from its foundational frameworks - options, MAXQ decomposition, and fuedal RL - move on to deep learning approaches - h-DQN, Option-Critic, FuN - then investigate advanced techniques used to stabilise deep HRL training - HIRO, SAC-X, HAC, DAC - and finally cover approaches to HRL taken in state-of-the-art models. 
+In this second chapter, we will first motivate and then explain HRL from its foundational frameworks - options, MAXQ decomposition, and fuedal RL - move on to deep learning approaches - h-DQN, Option-Critic, FuN - then investigate advanced techniques used to stabilise deep HRL training and finally cover the intersection between HRL and causality.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Why HRL?}
@@ -655,30 +655,28 @@ The HAC architecture introduced two mechanisms to combat non-stationarity: hinds
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Meaningful Subgoals with Causality}
-A recent topic of interest in HRL involves its intersection with causality. Subgoals can represent intermediate states that inevitably lead to the final goal, thus we can consider reaching them in the correct order to cause the goal state being reached. 
+A recent topic of interest in HRL involves its intersection with causality. Subgoals can represent intermediate states that inevitably lead to the final goal, thus we can consider reaching them in the correct order to cause the goal state being reached. A critical issue with HRL's subgoal learning algorithms is their dependency on randomly-sampled experience. We have seen previously that an appropriate subgoals improve the ability of an agent to explore effectively \cite{nachum_why_2019}, but an agent needs useful experiences to make useful subgoals. This circular dependency is the prime reasoning behind investigating causality in HRL. 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Why consider it?}
-Problems that can be broken down into subgoals (due to hierarchical structure) can be represented as a causal graph.
+In complex, long-horizon tasks, or in environments with large state spaces, undirected exploration fails catastrophically - leading to poor sample efficiency. Even sample-efficient architectures like HAC \cite{levy_learning_2019} maintain near-zero success rates in such environments \cite{peng_causality-driven_2022}. Thus, a paradigm shift is required to enhance exploration in HRL architectures.
 
-By learning this graph, a higher-level policy can prioritise meaningful subgoals at a given time, based on the subgoals already completed.
-
-By learning the causal structure of long tasks, agents can generalise across tasks faster and avoid repeat action through counterfactual reasoning in planning.
-
-This is especially useful in long-horizon, sequential decision-making tasks, where certain subgoals must be achieved before others.
-
+The causality approach posits that the initial exploration process should be guided by the underlying physics of the environment. This reframes the HRL problem to discovering the causal physics of the environment, thus the hierarchical structure is an emergent property of the environment's causal graph. By learning this graph, a higher-level policy could prioritise meaningful subgoals at any given time, based on the subgoals already completed. 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Implementations}
+The objective of a causality-based agent is to learn a Structured Causal Model (SCM) that describes the subgoals of the environment. 
 
-\subsection{Results of Causality-Based Subgoals}
-
-\subsubsection{Causality-Driven HRL (CDHRL)}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{Causality-Driven HRL}
 Discovers the causal graph over environment variables
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{D3HRL}
 Uses conditional independence testing to prune spurious subgoals
 
-\subsubsection{HRL with Causal Intervention {(HRC)}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{HRL with Causal Intervention}
 Discovers the causal graph over manually-defined subgoals
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
