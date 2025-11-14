@@ -661,23 +661,38 @@ A recent topic of interest in HRL involves its intersection with causality. Subg
 \subsection{Why consider it?}
 In complex, long-horizon tasks, or in environments with large state spaces, undirected exploration fails catastrophically - leading to poor sample efficiency. Even sample-efficient architectures like HAC \cite{levy_learning_2019} maintain near-zero success rates in such environments \cite{peng_causality-driven_2022}. Thus, a paradigm shift is required to enhance exploration in HRL architectures.
 
-The causality approach posits that the initial exploration process should be guided by the underlying physics of the environment. This reframes the HRL problem to discovering the causal physics of the environment, thus the hierarchical structure is an emergent property of the environment's causal graph. By learning this graph, a higher-level policy could prioritise meaningful subgoals at any given time, based on the subgoals already completed. 
+The causality approach posits that the initial exploration process should be guided by the underlying physics of the environment. This reframes the HRL problem to discovering the causal physics of the environment, thus the hierarchical structure is an emergent property of the environment's causal graph - more formally a Structured Causal Model (SCM). By learning this graph, a higher-level policy could prioritise meaningful subgoals at any given time, among other speedups. 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Implementations}
-The objective of a causality-based agent is to learn a Structured Causal Model (SCM) that describes the subgoals of the environment. 
+The Causality-Driven Hierarchical Reinforcement Learning (CDHRL) framework by Peng et al. \cite{peng_causality-driven_2022} was the first work to formally implement the causal paradigm. CDHRL was designed as a framework that avoids inefficient random exploration processes entirely - building on the premise that causal discovery and subgoal hierarchy construction iteratively boost each other. The training process is split into three phases:
+\begin{enumerate}
+    \item Causal Discovery: The agent tries to learn an SCM over the set of environment variables. Each variable $X_i$ is described as a function of its causal parents $pa(i,C)$ and some independent noise $N_i$:
+    \begin{equation}
+        X_i := f_i(X_pa(i,C), N_i)
+    \end{equation}
+    The output of this phase is a causality graph representing the learned causal dependencies.
+    \item Subgoal Hierarchy Construction: The causality graph is directly transformed into a subgoal hierarchy. If there is a causal link $A \rightarrow B$, the hierarchy construction phase dictates that $A$ is a prerequisite for $B$. ALgorithmically, this means the subgoal-based policy for achieving the $B$ subgoal is given in an action space that includes the pre-trained policy for the $A$ subgoal.
+    \item Intervention Sampling (The Epistemic-Active Loop): By controlling the learned policies for different variables, the agent can control their distributions and explore others. For example, with a policy that achieves $A$ it could control the number of $A$ collected while exploring for $C$. Using this intervention data, the causal discovery module can differentiate between causation and correlation to discover the true causal links.
+\end{enumerate}
+This loop is a powerful, self-reinforcing mechanism that allows for more structured exploration with zero prior information of the environment. 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsubsection{Causality-Driven HRL}
-Discovers the causal graph over environment variables
-
+This model assumes that all causal effects are non-spurious, once conditioned on parents, and immediate. Unfortunately, these assumptions leave two glaring points of fragility. Some variables may be highly correlated - perhaps due to having the same cause - but does not necessarily indicate a direct causal link. These "spurious correlations" can reduce exploration efficiency and prevent the agent from learning an optimal policy \cite{zhao_d3hrl_2025}. One-step, Markovian causality assumes all effects are immediate, but this is profoundly unrealistic in many long-horizon tasks - particularly in tasks that have variables with multiple parents. Thus, it would fail to discover any $X_{t-\tau} \rightarrow X_t$ dependencies where $\tau > 1$ and build an inaccurate causal hierarchy.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{D3HRL}
-Uses conditional independence testing to prune spurious subgoals
+Zhao et al. \cite{zhao_d3hrl_2025} aimed to address the above issues with their D3HRL model. To address the first problem of spurious links, they implemented conditional independence testing in their "Spurious Correlation Detection" module that filters them out of the candidate connections. A link between two variables $X \rightarrow Y$ is spurious and due to a common cause, then $X$ and $Y$ will be conditionally independent given this common cause (their parent sets). D3HRL implements this by estimating the conditional mutual information (CMI) between variables.
+\begin{equation}
+    \widehat{I}_{\phi_{i}}\left(X_{t-h}^{j} \rightarrow X_{t}^{i}\right) = E\left[-\log \widehat{p}_{\phi_{i}}\left(X_{t}^{i} \mid \mathcal{PA}\left(X_{t}^{i}\right) \setminus X_{t-h}^{j}, \mathcal{PA}\left(X_{t-h}^{j}\right)\right) + \log \widehat{p}_{\phi_{i}}\left(X_{t}^{i} \mid \mathcal{PA}\left(X_{t}^{i}\right), \mathcal{PA}\left(X_{t-h}^{j}\right)\right)\right]
+\end{equation}
+If the CMI value is below a certain threshold $\epsilon_{\textbf{CMI}}$, the variables are considered conditionally independent and the link $X \rightarrow Y$ is judged to be spurious and removed from the pool of candidate connections.
+
+The issue of delayed effects was addressed by designing a Causal Factored-SMDP which integrates concepts from SMDPs and Factored-MDPs - which are designed to handle overlapping sub-state transitions. The one-step SCM is replaced with a Time Series Graphical Model (TSGM) that explicitly models causal relationships across multiple time steps. D3HRL runs multiple SCM learning processses in parallel that search for causal links of a specific rank. That is, learner $i$ searches for $i$-step causal links up to a maximum time span $n$.
+
+The empirical results found \cite{zhao_d3hrl_2025} validate D3HRL as superior to CDHRL across several tasks in the 2D-Minecraft environment in terms of Structural Hemming Distance - where D3HRL vastly outperformed CDHRL across all tasks - and subgoal training efficiency. However, it was found that, for some tasks, increasing the maximum time span did not affect training efficiency but led to longer experiment times.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{HRL with Causal Intervention}
-Discovers the causal graph over manually-defined subgoals
+A further point of interest is how to make these processes more efficient. Khorasani et al. \cite{khorasani_hierarchical_2025} aimed to achieve this by optimising the intervention-sampling phase as an exploration problem.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusions}
