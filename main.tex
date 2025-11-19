@@ -48,7 +48,7 @@
     \vspace{2.5cm}
 
     \begin{abstract}
-        While Reinforcement Learning (RL) has achieved remarkable success in reactive domains, traditional 'flat' architectures struggle with long-horizon tasks with sparse rewards.
+        While Reinforcement Learning (RL) has achieved remarkable success in reactive domains, traditional `flat' architectures struggle with long-horizon tasks with sparse rewards.
         Hierarchical Reinforcement Learning (HRL) addresses these limitations by decomposing problems into multiple levels of abstraction, mirroring human cognitive planning.
         This work provides a comprehensive review of the HRL landscape, beginning with foundational formalisms such as the Options framework and Feudal RL. 
         We examine how these concepts are parameterised in modern Deep HRL architectures, including Option-Critic and FeUdal Networks, and analyse critical implementation challenges such as non-stationarity and off-policy correction. 
@@ -62,19 +62,19 @@
 \pagebreak
 
 \section{Introduction}
-Reinforcement Learning (RL) has established itself as a powerful paradigm for training autonomous agents to make optimal decisions by mapping environmental states to actions in pursuit of a cumulative reward. In a typical RL problem, an agent learns a policy—a mapping from environment states to actions—with the goal of maximizing a cumulative reward signal. This fundamental concept, supported by foundational techniques like Q-learning \cite{Sutton2018} which are proven to converge to an optimal solution, has driven remarkable successes. We have seen agents master complex games from raw pixel data, such as in the ATARI suite with Deep Q-Networks (DQN) \cite{mnih_playing_2013}, and achieve superhuman performance in strategy games like chess and shogi through self-play, as demonstrated by AlphaZero \cite{silver2017masteringchessshogiselfplay}. RL has also found significant application in robotics, enabling complex skills like grasping and locomotion by mapping high-dimensional sensor inputs to motor commands. \cite{hua_learning_2021}
+Reinforcement Learning (RL) has established itself as a powerful paradigm for training autonomous agents to make optimal decisions by mapping environmental states to actions in pursuit of a cumulative reward. In a typical RL problem, an agent learns a policy—a mapping from environment states to actions—with the goal of maximising a cumulative reward signal. This fundamental concept, supported by foundational techniques like Q-learning \cite{Sutton2018} which are proven to converge to an optimal solution, has driven remarkable successes. We have seen agents master complex games from raw pixel data, such as in the ATARI suite with Deep Q-Networks (DQN) \cite{mnih_playing_2013}, and achieve superhuman performance in strategy games like chess and shogi through self-play, as demonstrated by AlphaZero \cite{silver2017masteringchessshogiselfplay}. RL has also found significant application in robotics, enabling complex skills like grasping and locomotion by mapping high-dimensional sensor inputs to motor commands. \cite{hua_learning_2021}
 
-Despite these impressive achievements, traditional "flat" RL architectures - which operate using a single, monolithic policy - encounter fundamental issues that limit their efficiency and scalability. These challenges become especially prominent in complex, long-horizon tasks:
+Despite these impressive achievements, traditional `flat' RL architectures - which operate using a single, monolithic policy - encounter fundamental issues that limit their efficiency and scalability. These challenges become especially prominent in complex, long-horizon tasks:
 
 \begin{enumerate}
     \item Sparse Rewards and Long-Term Credit Assignment: In many real-world scenarios, rewards are sparse, meaning an agent only receives feedback after a very long sequence of actions (e.g. solving a puzzle or reaching a distant goal). This makes it incredibly difficult to assign credit and determine which specific actions in that long sequence were beneficial.
     \item Inefficient Exploration: In environments with vast state spaces, relying on simple exploration strategies (like random actions) is prohibitively inefficient. An agent may spend an exponential amount of time exploring irrelevant or unpromising parts of the environment before discovering a path to a reward.
-    \item Poor Generalization and Skill Transfer: Policies learned by flat agents are often brittle and overfit to the specific task they were trained on. This behaviour is not merely a sign of poor tuning but a consequence of the underlying policy structure. For example, an agent trained to navigate to a specific coordinate in a grid cannot generalize to a new coordinate; it must be retrained from scratch. 
+    \item Poor Generalisation and Skill Transfer: Policies learned by flat agents are often brittle and overfit to the specific task they were trained on. This behaviour is not merely a sign of poor tuning but a consequence of the underlying policy structure. For example, an agent trained to navigate to a specific coordinate in a grid cannot generalise to a new coordinate; it must be retrained from scratch. 
 \end{enumerate}
 
 Hierarchical Reinforcement Learning (HRL) offers a structured solution to overcome these limitations. The core idea of HRL is to abandon the single monolithic policy and instead decompose the problem into a hierarchy of smaller, simpler policies. This approach is intrinsically human-like as humans tend to approach large problems by breaking them down into smaller, more digestible sub-problems \cite{correa2020resource}\cite{botvinick_hierarchical_2012}.
 
-HRL formalizes this intuition by introducing two key concepts: temporal abstraction and subgoals. Instead of just primitive actions, an agent can learn high-level skills that span multiple time steps. A higher-level policy learns to select a sequence of these skills, while lower-level policies learn how to execute them. With these, hierarchical structures directly address the challenges of flat RL:
+HRL formalises this intuition by introducing two key concepts: temporal abstraction and subgoals. Instead of just primitive actions, an agent can learn high-level skills that span multiple time steps. A higher-level policy learns to select a sequence of these skills, while lower-level policies learn how to execute them. With these, hierarchical structures directly address the challenges of flat RL:
 
 \begin{enumerate}
     \item Sparse reward signals are supported by intrinsic motivation. The high-level policy is trained on the sparse, extrinsic reward, but it provides dense, intrinsic rewards to the low-level policies for successfully completing the subgoals it sets.
@@ -82,7 +82,7 @@ HRL formalizes this intuition by introducing two key concepts: temporal abstract
     \item Skill transfer is promoted by the learned low-level skills, which are general and reusable. To solve a new task, the agent often only needs to learn a new high-level policy to combine its existing skills in a new way, rather than relearning everything from scratch.
 \end{enumerate}
 
-In this work, we provide a comprehensive overview of hierarchical reinforcement learning. We begin by discussing concepts and terminologies fundamental to reinforcement learning, then move on to deep reinforcement learning algorithms to understand the limitations of 'flat' reinforcement learning. Afterwards, we move on to seminal concepts of the hierarchical approach such as the options framework. We then discuss parameterised hierarchical approaches as well as off-policy methods that further optimise them. Finally, we conclude this work by investigating the intersection of HRL and causality.
+In this work, we provide a comprehensive overview of hierarchical reinforcement learning. We begin by discussing concepts and terminologies fundamental to reinforcement learning, then move on to deep reinforcement learning algorithms to understand the limitations of `flat' reinforcement learning. Afterwards, we move on to seminal concepts of the hierarchical approach such as the options framework. We then discuss parameterised hierarchical approaches as well as off-policy methods that further optimise them. Finally, we conclude this work by investigating the intersection of HRL and causality.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \part{Reinforcement Learning}
@@ -155,8 +155,8 @@ The goal of RL is to find an optimal policy, denoted $\pi^*$, which is a policy 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Value Functions}
-It is useful to know how valuable a particular state or state-action pair as it allows us to value one policy over another. This is defined by the total expected return $G_t$ from acting according a a given policy from a given starting state. \\
-There are two primary types of values functions, defined as follows:
+It is useful to know how valuable a particular state or state-action pair is, as it allows us to value one policy over another. This is defined by the total expected return $G_t$ from acting according to a given policy from a given starting state. \\
+There are two primary types of value functions, defined as follows:
 \begin{enumerate}
     \item State-Value Function: The expected return when starting in state $s$ and thereafter following the policy $\pi$:
     \begin{equation}
@@ -229,7 +229,7 @@ The $\alpha$ component is known as the learning rate, which controls the step si
 \subsection{Temporal Difference Methods}
 Temporal Difference (TD) methods learn at every step in a training episode. This is done via a technique known as bootstrapping. In bootstrapping, the observed reward and current value estimate of the next state is considered. The simplest TD update rule, TD(0), is:
 \begin{equation}
-    V(S_t) \leftarrow V(S_t) + \alpha \left[ \underbrace{R\_{t+1} + \gamma V(S_{t+1})}_{\text{TD Target}} - V(S_t) \right]
+    V(S_t) \leftarrow V(S_t) + \alpha \left[ \underbrace{R_{t+1} + \gamma V(S_{t+1})}_{\text{TD Target}} - V(S_t) \right]
 \end{equation}
 The TD Target is analogous to an estimate of the full return $G_t$. There are several benefits to TD learning: reduced variance, faster learning, and greater variety of applications. However, the use of a current estimate $V(S_{t+1})$ introduces bias which can reduce accuracy during training by reinforcing suboptimal actions. The bias can be mitigated with an $n$-step TD algorithm, in which the value function is updated using observed rewards in addition to an estimate of the future value.
 
@@ -264,11 +264,11 @@ The crucial difference between Equation \ref{eq:sarsa} and \ref{eq:q-learning} i
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Deep Reinforcement Learning}
-While tabular methods - such as Q-learning - provide theoretical guarantess for small, discrete environments, they fail to scale to the high-dimensional state spaces characteristic of real-world tasks - a limitation known as the curse of dimensionality \cite{bellman1957dynamic}. Deep Reinforcement Learning overcomes this by using neural networks as powerful function approximators, enabling generalisation across vast state spaces This section will cover three critical architectures that underpin modern deep RL: Deep Q-Network (DQN), Monte Carlo Policy Gradient (REINFORCE), and Actor-Critic methods.
+While tabular methods - such as Q-learning - provide theoretical guarantees for small, discrete environments, they fail to scale to the high-dimensional state spaces characteristic of real-world tasks - a limitation known as the curse of dimensionality \cite{bellman1957dynamic}. Deep Reinforcement Learning overcomes this by using neural networks as powerful function approximators, enabling generalisation across vast state spaces. This section will cover three critical architectures that underpin modern deep RL: Deep Q-Network (DQN), Monte Carlo Policy Gradient (REINFORCE), and Actor-Critic methods.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Deep Q-Network}
-The DQN architecture extends upon its tabular predecessor by employing an Artificial Neural Network to estimate $Q(s,a)$, with the aim of foregoing the need to experience every state in the environment to assign it an appropriate Q-value. This is especially useful for continuous and high-dimensional environments, such as Atari games \cite{mnih_playing_2013}, which are highly difficult for typical Q-learning.
+The DQN architecture extends its tabular predecessor by employing an Artificial Neural Network to estimate $Q(s,a)$, with the aim of foregoing the need to experience every state in the environment to assign it an appropriate Q-value. This is especially useful for continuous and high-dimensional environments, such as Atari games \cite{mnih_playing_2013}, which are highly difficult for typical Q-learning.
 
 At its core, the DQN is composed of three components: an online Q-network, a target Q-network, and an experience replay. While the online Q-network is frequently updated to provide accurate estimates of $Q(s,a)$, the target network serves as a baseline that allows the Q-network to improve. The experience replay stores consecutive steps as they occur during training as a tuple of the form $(s,a,r,s',d)$. During training, the agent randomly samples batches of these experiences from the buffer and uses it to update the Q-network. Through the use of the target network and experience replay during training, we achieve much more stable training.
 
@@ -374,7 +374,7 @@ While the introduction of a baseline vastly improves the stability and speed of 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Actor-Critic}
-In REINFORCE we saw that implementations used a Critic - a neural network trained to estimate the expected value of a state - could be used to stabilise training. In Actor-Critic methods, the policy network (Actor) and the value network (Critic) are trained with Temporal Difference methods that allow for faster training. 
+In REINFORCE we saw that implementations using a Critic - a neural network trained to estimate the expected value of a state - saw more stabilised training. In Actor-Critic methods, the policy network (Actor) and the value network (Critic) are trained with Temporal Difference methods that allow for faster training. 
 
 The training process for the Actor-Critic architecture is as follows:
 \begin{enumerate}
@@ -383,7 +383,7 @@ The training process for the Actor-Critic architecture is as follows:
     \begin{equation}
         \delta_t = [R_{t+1} + \gamma V(s_{t+1})] - V(s_t)
     \end{equation}
-    \item Both components are trained using the $\delta_t$. The Critic aims to bring it at close to $0$ as possible, while the Actor adjusts its policy to make $a_t$ more likely if $\delta_t>0$ and less likely if $\delta_t<0$.
+    \item Both components are trained using the $\delta_t$. The Critic aims to bring it as close to $0$ as possible, while the Actor adjusts its policy to make $a_t$ more likely if $\delta_t>0$ and less likely if $\delta_t<0$.
 \end{enumerate}
 
 \begin{algorithm}[t]
@@ -419,7 +419,7 @@ Actor-Critic boasts greater stability and sample efficiency than the previous me
 \part{Hierarchical Reinforcement Learning}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Foundations of HRL}
-The limitations of 'flat' RL - namely sparse rewards, inefficient exploration, and poor generalisation - necessitated a new approach to solving complex, long-horizon tasks. The solution, inspired by human cognition \cite{correa2020resource}, was to introduce hierarchy: decomposing a single, monolithic problem into a set of smaller, more manageable sub-problems.
+The limitations of `flat' RL - namely sparse rewards, inefficient exploration, and poor generalisation - necessitated a new approach to solving complex, long-horizon tasks. The solution, inspired by human cognition \cite{correa2020resource}, was to introduce hierarchy: decomposing a single, monolithic problem into a set of smaller, more manageable sub-problems.
 
 In this section we will delve into the foundational frameworks of HRL. These seminal works provided the core mathematical and conceptual tools modern HRL is built upon. Specifically, we will explore the Options Framework, MAXQ Decomposition, and Feudal Reinforcement Learning.
 
@@ -427,13 +427,13 @@ In this section we will delve into the foundational frameworks of HRL. These sem
 \subsection{Options Framework}
 The Options Framework \cite{sutton_between_1999} offers an abstraction of the typical single-time-step actions, referred to as primitive actions, by expanding on the agent's set of available choices. Rather than being restricted to primitive actions (e.g. a single step, applying a specific torque to a motor), the agent is provided with a repertoire of complex actions that can span multiple time steps. These options are analogous to subroutines, and can represent high-level, goal-oriented behaviours. By reasoning at a higher level of abstraction, an agent can plan more efficiently, generate shorter plans, explore the state space in a structured and meaningful way, and propagate reward information much more rapidly.
 
-This approach does not replace existing RL formalisms, rather it extends upon it by providing a unified framework. Primitive actions exist in tandem with options as a specific case, allowing for more flexible and complex behaviour without significantly decreasing learning efficiency. The concept of options also allow for more clarity in understanding the reasoning behind agent actions.
+This approach does not replace existing RL formalisms; rather, it extends upon it by providing a unified framework. Primitive actions exist in tandem with options as a specific case, allowing for more flexible and complex behaviour without significantly decreasing learning efficiency. The concept of options also allows for more clarity in understanding the reasoning behind agent actions.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{The Option Triplet}
 An option, denoted $o$, is formally defined as a 3-tuple $(I, \omega, \beta)$ which provides a complete specification of a temporally abstract action. Details of each component are as follows:
 \begin{itemize}
-    \item Initiation Set $(I)$: The set of states $s$ in the state space $\S$ where the option $o$ can be initiated. This is the precondition that restricts the availability of an option to situations where it is possible to execute. This may be used restrict the option to only be invoked in relevant states. We also denote the set of executable options in state $s$ as $\O_s$
+    \item Initiation Set $(I)$: The set of states $s$ in the state space $\S$ where the option $o$ can be initiated. This is the precondition that restricts the availability of an option to situations where it is possible to execute. This may be used to restrict the option to only be invoked in relevant states. We also denote the set of executable options in state $s$ as $\O_s$
     \item Intra-Option Policy $(\omega)$: As the name suggests, this policy dictates the agent's behaviour while the option $o$ is active. This definition allows for both deterministic and stochastic sub-policies.
     \item Termination Set $(\beta)$: Specifies the probability that the option $o$ will terminate upon entering some state $s$. This allows for flexible, state-dependent termination rather than time-dependent termination. 
 \end{itemize}
@@ -454,7 +454,7 @@ An example of an option in a FourRooms environment could be to "go to opposite d
  
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{Semi-Markov Decision Processes} \label{sec:SMDPs}
-The temporal abstraction provided by the introduction of options fundamentally alter the decision-making process. While beneficial, it forces us to move away from the simple MDP we had previously relied upon. The time taken between actions has become a variable, $\tau$, corresponding to the duration of the executed option. This property shifts us from an MDP to a Semi-Markov Decision Process (SMDP), pioneered by Bradtke and Duff \cite{bradtke_reinforcement_nodate}, Mahadevan et al. \cite{mahadevan_self_1997}, and Parr \cite{parr_hierarchical_1998}. With options, we can view the agent's interaction with the world from a low-level trajectory of states and primitive actions within an MDP, and from a high-level trajectory of states and options within an SMDP - where transitions correspond to the entire execution of an option. This is represented in Figure \ref{fig:smdp_steps}.
+The temporal abstraction provided by the introduction of options fundamentally alters the decision-making process. While beneficial, it forces us to move away from the simple MDP we had previously relied upon. The time taken between actions has become a variable, $\tau$, corresponding to the duration of the executed option. This property shifts us from an MDP to a Semi-Markov Decision Process (SMDP), pioneered by Bradtke and Duff \cite{bradtke_reinforcement_nodate}, Mahadevan et al. \cite{mahadevan_self_1997}, and Parr \cite{parr_hierarchical_1998}. With options, we can view the agent's interaction with the world from a low-level trajectory of states and primitive actions within an MDP, and from a high-level trajectory of states and options within an SMDP - where transitions correspond to the entire execution of an option. This is represented in Figure \ref{fig:smdp_steps}.
 
 \begin{figure}
     \centering
@@ -488,7 +488,7 @@ The dual perspective offered by SMDPs, while powerful, does not come without a c
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{Intra-Option Learning}
-A useful attribute of options is that they do not need to be treated as opaque, indivisible units. It is possible to learn from fragments of experience generated during an option's execution. This is known as intra-option learning and is similar in principle to off-policy learning. Take the hallway example shown in Figure \ref{fig:option_policy}, the segment of the agent's trajectory that takes this option can be used to update the value functions for an option that takes the agent to the center of the room. This allows for much greater sample efficiency, as a single training episode can be used to simultaneously update the models of value functions for many options, as opposed to only those that were followed. This is possible because their internal policies are defined over the same primitive actions, so their effects may be modeled and learned from any relevant experience.
+A useful attribute of options is that they do not need to be treated as opaque, indivisible units. It is possible to learn from fragments of experience generated during an option's execution. This is known as intra-option learning and is similar in principle to off-policy learning. Take the hallway example shown in Figure \ref{fig:option_policy}, the segment of the agent's trajectory that takes this option can be used to update the value functions for an option that takes the agent to the centre of the room. This allows for much greater sample efficiency, as a single training episode can be used to simultaneously update the models of value functions for many options, as opposed to only those that were followed. This is possible because their internal policies are defined over the same primitive actions, so their effects may be modelled and learned from any relevant experience.
 
 A simple example of intra-option learning is \textit{one-step intra-option model learning}, where the model learns to estimate the reward $r_s^o$ and transition probability $p_{ss'}^o$. These are estimated with the temporal-difference update rules
 \begin{equation}
@@ -512,11 +512,10 @@ A basic approach taken by Stolle and Precup \cite{goos_learning_2002} involved i
     \label{fig:opt_vs_act}
 \end{figure}
 
-Another approach involves identifying "landmark" or "prototypical" states that are centrally located within well-connected regions. This is based on the intuition that an option that navigates to a landmark state effectively gives it easy access to the entire surrounding region, making subsequent exploration more efficient. This approach was considered by Ramesh et al. \cite{ramesh_successor_2019}, which leverages an encoded representation of the expected discounted future state occupancy from any given state - named Successor Representations (SR). Through cluster analysis of the SR vectors of many states, their method identified groups of states that led to similar futures. The centers of these clusters represented landmark subgoals.
+Another approach involves identifying "landmark" or "prototypical" states that are centrally located within well-connected regions. This is based on the intuition that an option that navigates to a landmark state effectively gives it easy access to the entire surrounding region, making subsequent exploration more efficient. This approach was considered by Ramesh et al. \cite{ramesh_successor_2019}, which leverages an encoded representation of the expected discounted future state occupancy from any given state - named Successor Representations (SR). Through cluster analysis of the SR vectors of many states, their method identified groups of states that led to similar futures. The centres of these clusters represented landmark subgoals.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{MAXQ Decomposition}
-Breaks down value functions so we can attribute certain components of the reward to certain parts of the model (i.e. this part goes to manager, rest to worker)
 Another seminal framework in HRL is the MAXQ value function decomposition \cite{dietterich_hierarchical_2000}, developed by Dietterich. Its central idea is to break down a single, monolithic MDP into a hierarchy of smaller, more manageable sub-MDPs. It operates on a manually-designed task hierarchy, formalised as a graph.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -551,7 +550,7 @@ Unlike typical HRL - and RL - frameworks that strive for global optimality, MAXQ
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Feudal Reinforcement Learning}
-Finally, the Feudal Reinforcement Learning (FRL) architecture proposed by Dayan and Hinton \cite{dayan_feudal_nodate} offers a rigid, command-based hierarchy inspired by feudal societal structures. It implements concepts of information and reward hiding. It consists of hierarchically-arranged policies operating at different levels of temporal and spatial abstraction. At the top level, a "manager" policy $\pi_M(g|s^M)$ receives a representation of the state $s^M$ - which is the current state $s$ fed into a state abstraction function $\phi$ - and selects a goal $g$, which is fed to the policy below it. At the lowest level, a "worker" policy $\pi_W(a|s,g)$ receives a goal state $g$ along with the current state $s$ and chooses an action to achieve the goal. This is known as goal-conditioned HRL.
+Finally, the Feudal Reinforcement Learning (FRL) architecture proposed by Dayan and Hinton \cite{dayan_feudal_nodate} offers a rigid, command-based hierarchy inspired by feudal societal structures. It implements concepts of information and reward hiding. It consists of hierarchically arranged policies operating at different levels of temporal and spatial abstraction. At the top level, a "manager" policy $\pi_M(g|s^M)$ receives a representation of the state $s^M$ - which is the current state $s$ fed into a state abstraction function $\phi$ - and selects a goal $g$, which is fed to the policy below it. At the lowest level, a "worker" policy $\pi_W(a|s,g)$ receives a goal state $g$ along with the current state $s$ and chooses an action to achieve the goal. This is known as goal-conditioned HRL.
 
 \begin{figure}
     \centering
@@ -563,7 +562,7 @@ Finally, the Feudal Reinforcement Learning (FRL) architecture proposed by Dayan 
 \subsubsection{Principles of FRL}
 The two key principles of FRL are information hiding and reward hiding. The first refers to the different levels of abstraction the managers and workers operate at. The manager will typically receive a simplified view of the state, shielding it from the low-level details relevant to action execution. The second refers to the manager and worker learning from different reward signals. The manager is trained to maximise extrinsic reward from the environment, whereas the worker is trained to maximise an intrinsic reward which is given for successfully achieving the assigned subgoal.
 
-Higher-level policies operate at slower timescales, thus a low-level policy will have multiple ($h$) steps to complete a goal set by its manager. Much like options, this temporal abstraction allows for shorter sequences of tasks that are easier to propagate reward information through. Additionally, manager policies rely on a state abstraction that simplify high-level planning.
+Higher-level policies operate at slower timescales, thus a low-level policy will have multiple ($h$) steps to complete a goal set by its manager. Much like options, this temporal abstraction allows for shorter sequences of tasks that are easier to propagate reward information through. Additionally, manager policies rely on a state abstraction that simplifies high-level planning.
 
 \subsubsection{Feudal Learning}
 We can use a Q-learning approach to learn both the manager policy $\pi_M(g|s^M)$ and worker policy $\pi_W(a|s,g)$. The worker simply needs to maximise the discounted sum of intrinsic rewards, thus its action-value function $Q_W(s,a,g)$ update rule is:
@@ -592,26 +591,26 @@ Of particular significance is the $\gamma^h$ term which discounts the value of t
 \section{Parameterising HRL with Neural Networks}
 The foundational frameworks discussed previously - Options Framework, MAXQ Decomposition, and Feudal RL - provided the essential theoretical and mathematical groundwork for hierarchical abstraction in reinforcement learning. However, these seminal works were largely developed and tested in tabular or low-dimensional state spaces. They lack a native mechanism for handling high-dimensional, continuous state spaces that define the most challenging - and useful - modern RL problems.
 
-Just as the DQN revolutionized 'flat' RL by using deep neural networks to approximate the action-value function, a similar shift was required to make HRL scalable and practical. This led to the development of Deep HRL.
+Just as the DQN revolutionised `flat' RL by using deep neural networks to approximate the action-value function, a similar shift was required to make HRL scalable and practical. This led to the development of Deep HRL.
 
-This section explores how the abstract components of HRL - the high-level "Manager" policies, the low-level "Worker" skills, and option termination conditions - can be successfully parameterized using deep neural networks. By combining the scaling power of deep learning with the structural advantages of hierarchy, these architectures can tackle complex, long-horizon tasks with sparse rewards that remain intractable for their 'flat' counterparts.
+This section explores how the abstract components of HRL - the high-level "Manager" policies, the low-level "Worker" skills, and option termination conditions - can be successfully parameterised using deep neural networks. By combining the scaling power of deep learning with the structural advantages of hierarchy, these architectures can tackle complex, long-horizon tasks with sparse rewards that remain intractable for their `flat' counterparts.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Goal-Conditioned Value Functions} \label{sec:UVFAs}
-To implement goal-conditioned logic in deep neural networks, modern architectures rely on Universal Value Function Approximators (UVFAs) \cite{pmlr-v37-schaul15}. Unlike standard value functions $V(s)$, UVFAs appproximate $V(s,g)$, allowing the Worker to generalise across different subgoals set by the Manager. This generalisation is critical for the sample efficiency of architectures like h-DQN and FuN.
+To implement goal-conditioned logic in deep neural networks, modern architectures rely on Universal Value Function Approximators (UVFAs) \cite{pmlr-v37-schaul15}. Unlike standard value functions $V(s)$, UVFAs approximate $V(s,g)$, allowing the Worker to generalise across different subgoals set by the Manager. This generalisation is critical for the sample efficiency of architectures like h-DQN and FuN.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Deep Options Learning}
 The Option-Critic architecture \cite{bacon_option-critic_2016} marked a significant conceptual leap from explicit subgoal identification techniques to end-to-end learning of all option components. Both the intra-option policies and termination conditions are parameterised using neural networks. The parameters are then updated simultaneously according to an options-equivalent form of the policy gradient theorem \ref{eq:policy-gradient-thrm}. 
 
-The architecture learns three distinct sets of parameters: the high-level policy over options or option-value function $Q_\Omega(s,\omega)$, the intra-option policies $\pi_\omega(a|s)$, and the termination conditions $\beta_\omega$. The most exceptional component of the option-critic architecture is how it learns $\beta_\omega$ based off of an advantage function of the option $\omega$. This advantage is defined as the value of aborting the current option and switching to a new one:
+The architecture learns three distinct sets of parameters: the high-level policy over options or option-value function $Q_\Omega(s,\omega)$, the intra-option policies $\pi_\omega(a|s)$, and the termination conditions $\beta_\omega$. The most exceptional component of the option-critic architecture is how it learns $\beta_\omega$ based on an advantage function of the option $\omega$. This advantage is defined as the value of aborting the current option and switching to a new one:
 \begin{equation}
     A(s,\omega)=V_\Omega(s) - Q_\Omega(s,\omega)
     \label{eq:option-advantage}
 \end{equation}
-If $A(s,\omega)$ is positive, then it is advantageous to terminate and pick a better option. If it is negative, then continuing with the current option is better. This difference can be seen in (\ref{alg:oc})
+If $A(s,\omega)$ is positive, then it is advantageous to terminate and pick a better option. If it is negative, then continuing with the current option is better. This difference can be seen in Algorithm \ref{alg:oc}.
 
-\begin{algorithm}
+\begin{algorithm}[t]
 \caption{Option-critic with tabular intra-option Q-learning}
 \begin{algorithmic}[1]
 \STATE $s \leftarrow s_0$
@@ -640,10 +639,10 @@ If $A(s,\omega)$ is positive, then it is advantageous to terminate and pick a be
 \end{algorithmic}
 \end{algorithm}
 
-This approach saw considerable improvements over 'flat' deep RL approaches in terms of generalisation. It learned new goals faster and converged to shorter paths in the four-rooms domain when compared to SARSA(0) and AC-PG. It was also shown that the number of options was a hyperparamter that should be tuned carefully to avoid degenerate solutions - such as a single option that solves an entire solution, or options that terminate in a single step.
+This approach saw considerable improvements over `flat' deep RL approaches in terms of generalisation. It learned new goals faster and converged to shorter paths in the four-rooms domain when compared to SARSA(0) and AC-PG. It was also shown that the number of options was a hyperparameter that should be tuned carefully to avoid degenerate solutions - such as a single option that solves an entire solution, or options that terminate in a single step.
 
 % Double Actor-Critic
-An issue with value-based methods that use a $\max$ operator is overestimation bias. The critic can optimistically overestimate the value of certain options, and this can propagate unfavourably. To address this, the Double-Actor Critic (DAC) architecture was proposed by by Zhang et al. \cite{zhang_dac_2019} as a direct extension of Option-Critic. It applies the core idea of Double Q-learning to the hierarchical setting. 
+An issue with value-based methods that use a $\max$ operator is overestimation bias. The critic can optimistically overestimate the value of certain options, and this can propagate unfavourably. To address this, the Double-Actor Critic (DAC) architecture was proposed by Zhang et al. \cite{zhang_dac_2019} as a direct extension of Option-Critic. It applies the core idea of Double Q-learning to the hierarchical setting. 
 
 DAC learns two independent sets of critics, $Q_{\Omega,\theta_A}$ and $Q_{\Omega,\theta_B}$, which are updated symmetrically. When updating the value for critic $A$, the selection of the next best option $o'$ is done using critic $A$'s values, but the value of that selected option is taken from critic $B$. By decoupling option selection from option evaluation, the cycle of self-reinforcing overestimation is broken and thus DAC achieves more stable learning.
 
@@ -658,7 +657,7 @@ The h-DQN was first presented by Kulkarni et al. \cite{kulkarni_hierarchical_201
     \label{fig:h-dqn}
 \end{figure}
 
-Similarly to the intrinsic motivation of agents in curiosity-based RL \cite{pathak_curiosity-driven_2017}, the h-DQN boasts greater performance and sample efficiency in sparse-reward environments. Kulkarni et al. \cite{kulkarni_hierarchical_2016} presented this when they found significant improvements over similar 'flat' DQNs in the classic ATARI game 'Montezuma's Revenge!'
+Similarly to the intrinsic motivation of agents in curiosity-based RL \cite{pathak_curiosity-driven_2017}, the h-DQN boasts greater performance and sample efficiency in sparse-reward environments. Kulkarni et al. \cite{kulkarni_hierarchical_2016} presented this when they found significant improvements over similar `flat' DQNs in the classic ATARI game `Montezuma's Revenge!'
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Feudal Networks}
@@ -707,7 +706,7 @@ In this section, we will cover techniques that address this issue to make off-po
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Off-policy Correction}
-A powerful and flexible technique used by the HIRO algorithm by Nachum et al. \cite{nachum_data-efficient_2018} is goal relabeling. To ensure that previous experiences are accurate to current policy configurations, the trajectory associated with that experience is compared to those created by feeding different goal states to the lower-level policies. The goal vector in the experience is then relabeled to the one that produces the most similar trajectory with current policies. While this is a particularly brute-force solution, it garnered results that far exceeded FuN \cite{vezhnevets_feudal_2017}, SNN4HRL \cite{florensa_stochastic_2017}, and flat RL with exploration bonuses like VIME \cite{houthooft_vime_2017} in the Ant Gather, Ant Maze, Ant Push, and Ant Fall environments. However, it has been shown in tests that this technique results in poor performance \cite{abramowitz_towards_2022}, yet was a promising result that motivated future research into off-policy correction methods for HRL.
+A powerful and flexible technique used by the HIRO algorithm by Nachum et al. \cite{nachum_data-efficient_2018} is goal relabelling. To ensure that previous experiences are accurate to current policy configurations, the trajectory associated with that experience is compared to those created by feeding different goal states to the lower-level policies. The goal vector in the experience is then relabelled to the one that produces the most similar trajectory with current policies. While this is a particularly brute-force solution, it garnered results that far exceeded FuN \cite{vezhnevets_feudal_2017}, SNN4HRL \cite{florensa_stochastic_2017}, and flat RL with exploration bonuses like VIME \cite{houthooft_vime_2017} in the Ant Gather, Ant Maze, Ant Push, and Ant Fall environments. However, it has been shown in tests that this technique results in poor performance \cite{abramowitz_towards_2022}, yet was a promising result that motivated future research into off-policy correction methods for HRL.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Hindsight Transitions}
@@ -717,7 +716,7 @@ In an effort to overcome the excessive trajectory sampling present in HIRO while
 \end{equation}
 and a modified transition $(s,a,r',s',g')$ is stored in the replay buffer.
 
-The HAC architecture introduced two mechanisms to combat non-stationarity: hindsight action transitions and hindsight goal transitions which are inspired by HER. Hindsight action transitions relabel the actions taken by a high-level policy and its intended subgoal with whatever state that was actually achieved by the low-level policy - this distinction between intended subgoals and actuall actions can be seen in Figure \ref{fig:robot_hac}. This simulates the transition function with an optimal low-level policy that supplements the high-level policy's learning. By providing the high-level policy with experiences that represent feasible transitions, it learns to produce feasible subgoals. On the other hand, hindsight goal transitions copies and relabels transitions in the experience replay for all levels of the policy hierarchy. This way, each policy can learn from its failures and learn faster.
+The HAC architecture introduced two mechanisms to combat non-stationarity: hindsight action transitions and hindsight goal transitions which are inspired by HER. Hindsight action transitions relabel the actions taken by a high-level policy and its intended subgoal with whatever state that was actually achieved by the low-level policy - this distinction between intended subgoals and actual actions can be seen in Figure \ref{fig:robot_hac}. This simulates the transition function with an optimal low-level policy that supplements the high-level policy's learning. By providing the high-level policy with experiences that represent feasible transitions, it learns to produce feasible subgoals. On the other hand, hindsight goal transitions copy and relabel transitions in the experience replay for all levels of the policy hierarchy. This way, each policy can learn from its failures and learn faster.
 
 \begin{figure}
     \centering
@@ -726,11 +725,11 @@ The HAC architecture introduced two mechanisms to combat non-stationarity: hinds
     \label{fig:robot_hac}
 \end{figure}
 
-Crucially, hindsight relabeling relies on the UVFAs discussed in Section \ref{sec:UVFAs}; because the value function $V(s,g)$ takes the goal as an input, we can query the network for the value of the transition relative to the new virtual goal $g'$ without retraining.
+Crucially, hindsight relabelling relies on the UVFAs discussed in Section \ref{sec:UVFAs}; because the value function $V(s,g)$ takes the goal as an input, we can query the network for the value of the transition relative to the new virtual goal $g'$ without retraining.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Meaningful Subgoals with Causality}
-A recent topic of interest in HRL involves its intersection with causality. Subgoals can represent intermediate states that inevitably lead to the final goal, thus we can consider reaching them in the correct order to cause the goal state being reached. A critical and recurring issue with HRL's subgoal learning algorithms is their dependency on randomly-sampled experience. We have seen previously that an appropriate subgoals improve the ability of an agent to explore effectively \cite{nachum_why_2019}, but an agent needs useful experiences to make useful subgoals. This circular dependency is the prime reasoning behind investigating causality in HRL. By modeling the environment as a set of causal mechanisms, agents can identify more natural, robust subgoals. This section investigates state-of-the-art frameworks like CDHRL and D3HRL that utilise causal discovery to construct semantically meaningful hierarchies.
+A recent topic of interest in HRL involves its intersection with causality. Subgoals can represent intermediate states that inevitably lead to the final goal, thus we can consider reaching them in the correct order to cause the goal state being reached. A critical and recurring issue with HRL's subgoal learning algorithms is their dependency on randomly-sampled experience. We have seen previously that appropriate subgoals improve the ability of an agent to explore effectively \cite{nachum_why_2019}, but an agent needs useful experiences to make useful subgoals. This circular dependency is the prime reasoning behind investigating causality in HRL. By modelling the environment as a set of causal mechanisms, agents can identify more natural, robust subgoals. This section investigates state-of-the-art frameworks like CDHRL and D3HRL that utilise causal discovery to construct semantically meaningful hierarchies.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Why consider it?}
@@ -744,10 +743,10 @@ The Causality-Driven Hierarchical Reinforcement Learning (CDHRL) framework by Pe
 \begin{enumerate}
     \item Causal Discovery: The agent tries to learn an SCM over the set of environment variables. Each variable $X_i$ is described as a function of its causal parents $pa(i,C)$ and some independent noise $N_i$:
     \begin{equation}
-        X_i := f_i(X_pa(i,C), N_i)
+        X_i := f_i(X_{pa}(i,C), N_i)
     \end{equation}
     The output of this phase is a causality graph representing the learned causal dependencies.
-    \item Subgoal Hierarchy Construction: The causality graph is directly transformed into a subgoal hierarchy. If there is a causal link $A \rightarrow B$, the hierarchy construction phase dictates that $A$ is a prerequisite for $B$. ALgorithmically, this means the subgoal-based policy for achieving the $B$ subgoal is given in an action space that includes the pre-trained policy for the $A$ subgoal.
+    \item Subgoal Hierarchy Construction: The causality graph is directly transformed into a subgoal hierarchy. If there is a causal link $A \rightarrow B$, the hierarchy construction phase dictates that $A$ is a prerequisite for $B$. Algorithmically, this means the subgoal-based policy for achieving the $B$ subgoal is given in an action space that includes the pre-trained policy for the $A$ subgoal.
     \item Intervention Sampling (The Epistemic-Active Loop): By controlling the learned policies for different variables, the agent can control their distributions and explore others. For example, with a policy that achieves $A$ it could control the number of $A$ collected while exploring for $C$. Using this intervention data, the causal discovery module can differentiate between causation and correlation to discover the true causal links.
 \end{enumerate}
 This loop is a powerful, self-reinforcing mechanism that allows for more structured exploration with zero prior information of the environment. 
@@ -759,10 +758,10 @@ This loop is a powerful, self-reinforcing mechanism that allows for more structu
     \label{fig:cdhrl}
 \end{figure}
 
-This model assumes that all causal effects are non-spurious, once conditioned on parents, and immediate. Unfortunately, these assumptions leave two glaring points of fragility. Some variables may be highly correlated - perhaps due to having the same cause - but does not necessarily indicate a direct causal link. These "spurious correlations" can reduce exploration efficiency and prevent the agent from learning an optimal policy \cite{zhao_d3hrl_2025}. One-step, Markovian causality assumes all effects are immediate, but this is profoundly unrealistic in many long-horizon tasks - particularly in tasks that have variables with multiple parents. Thus, it would fail to discover any $X_{t-\tau} \rightarrow X_t$ dependencies where $\tau > 1$ and build an inaccurate causal hierarchy.
+This model assumes that all causal effects are non-spurious, once conditioned on parents, and immediate. Unfortunately, these assumptions leave two glaring points of fragility. Some variables may be highly correlated - perhaps due to having the same cause - but this does not necessarily indicate a direct causal link. These "spurious correlations" can reduce exploration efficiency and prevent the agent from learning an optimal policy \cite{zhao_d3hrl_2025}. One-step, Markovian causality assumes all effects are immediate, but this is profoundly unrealistic in many long-horizon tasks - particularly in tasks that have variables with multiple parents. Thus, it would fail to discover any $X_{t-\tau} \rightarrow X_t$ dependencies where $\tau > 1$ and build an inaccurate causal hierarchy.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{D3HRL}
-Zhao et al. \cite{zhao_d3hrl_2025} aimed to address the above issues with their D3HRL model. To address the first problem of spurious links, they implemented conditional independence testing in their "Spurious Correlation Detection" module that filters them out of the candidate connections. A link between two variables $X \rightarrow Y$ is spurious and due to a common cause, then $X$ and $Y$ will be conditionally independent given this common cause (their parent sets). D3HRL implements this by estimating the conditional mutual information (CMI) between variables. This is given in Equation \ref{eq:cmi}, which measures how much knowing $X_{t-h}$ reduces uncertainty about $X_t$, given that we already know the parents.
+Zhao et al. \cite{zhao_d3hrl_2025} aimed to address the above issues with their D3HRL model. To address the first problem of spurious links, they implemented conditional independence testing in their "Spurious Correlation Detection" module that filters them out of the candidate connections. If a link between two variables $X \rightarrow Y$ is spurious and due to a common cause, then $X$ and $Y$ will be conditionally independent given this common cause (their parent sets). D3HRL implements this by estimating the conditional mutual information (CMI) between variables. This is given in Equation \ref{eq:cmi}, which measures how much knowing $X_{t-h}$ reduces uncertainty about $X_t$, given that we already know the parents.
 
 \begin{equation}
     \begin{split}
@@ -774,7 +773,7 @@ Zhao et al. \cite{zhao_d3hrl_2025} aimed to address the above issues with their 
 
 If the CMI value is below a certain threshold $\epsilon_{\textbf{CMI}}$, the variables are considered conditionally independent and the link $X \rightarrow Y$ is judged to be spurious and removed from the pool of candidate connections.
 
-The issue of delayed effects was addressed by designing a Causal Factored-SMDP which integrates concepts from SMDPs and Factored-MDPs - which are designed to handle overlapping sub-state transitions. The one-step SCM is replaced with a Time Series Graphical Model (TSGM) that explicitly models causal relationships across multiple time steps. D3HRL runs multiple SCM learning processses in parallel that search for causal links of a specific rank. That is, learner $i$ searches for $i$-step causal links up to a maximum time span $n$. A visual example of TSGMs is given in Figure \ref{fig:tsgm}.
+The issue of delayed effects was addressed by designing a Causal Factored-SMDP which integrates concepts from SMDPs and Factored-MDPs - which are designed to handle overlapping sub-state transitions. The one-step SCM is replaced with a Time Series Graphical Model (TSGM) that explicitly models causal relationships across multiple time steps. D3HRL runs multiple SCM learning processes in parallel that search for causal links of a specific rank. That is, learner $i$ searches for $i$-step causal links up to a maximum time span $n$. A visual example of TSGMs is given in Figure \ref{fig:tsgm}.
 
 \begin{figure}
     \centering
@@ -787,11 +786,11 @@ The empirical results found \cite{zhao_d3hrl_2025} validate D3HRL as superior to
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{HRL with Causal Intervention}
-A further point of interest is how to make these processes more efficient. Khorasani et al. \cite{khorasani_hierarchical_2025} aimed to achieve this by optimising the intervention-sampling phase as an exploration problem. They modeled the entire causal discovery process as its own high-level MDP - a "meta-MDP". A state $I$ is the Intervention Set containing the set of controllable subgoals and an action $g_\text{sel}$ is the choice of subgoal to next intervene on. In this formalism, the strategy proposed by Peng et al. \cite{peng_causality-driven_2022} corresponds to a simple uniform policy $\pi(g_\text{sel} | I) = \text{Uniform}(CS)$, where $CS$ is the source of controllable subgoals. The targeted strategy in HRL with Causal Interventions (HRC) corresponds to learning an optimal policy for this meta-MDP that minimizes the total expected training cost.
+A further point of interest is how to make these processes more efficient. Khorasani et al. \cite{khorasani_hierarchical_2025} aimed to achieve this by optimising the intervention-sampling phase as an exploration problem. They modelled the entire causal discovery process as its own high-level MDP - a "meta-MDP". A state $I$ is the Intervention Set containing the set of controllable subgoals and an action $g_\text{sel}$ is the choice of subgoal to next intervene on. In this formalism, the strategy proposed by Peng et al. \cite{peng_causality-driven_2022} corresponds to a simple uniform policy $\pi(g_\text{sel} | I) = \text{Uniform}(CS)$, where $CS$ is the source of controllable subgoals. The targeted strategy in HRL with Causal Interventions (HRC) corresponds to learning an optimal policy for this meta-MDP that minimises the total expected training cost.
 
-This approach was justified by comparing random and heuristic strategies theoretically. For a tree-like subgoal graph with $n$ nodes, the cost for a random strategy is $O(n^2)$ whereas a targeted strategy only has cost $O(\log^2(n))$. For a random graph, the strategies are quadratic and significantly sub-quadratic respectively. For large problems, the random strategy is orders of magnitue more costly than a targeted strategy - proving its superiority.
+This approach was justified by comparing random and heuristic strategies theoretically. For a tree-like subgoal graph with $n$ nodes, the cost for a random strategy is $O(n^2)$ whereas a targeted strategy only has cost $O(\log^2(n))$. For a random graph, the strategies are quadratic and significantly sub-quadratic respectively. For large problems, the random strategy is orders of magnitude more costly than a targeted strategy - proving its superiority.
 
-HRC implements two ranking rules to create a targeted strategy. The first prioritises subgoals with the greatest causal effect on the final goal and the second prioritises subgoals along the most direct path to the final goal - similar to an A$^*$ search approach. The combination of these two rules provides a powerful strategy for intevention sampling, however the optimal exploration strategy is contingent to the logical structure of the environment's causal graph.
+HRC implements two ranking rules to create a targeted strategy. The first prioritises subgoals with the greatest causal effect on the final goal and the second prioritises subgoals along the most direct path to the final goal - similar to an A$^*$ search approach. The combination of these two rules provides a powerful strategy for intervention sampling, however the optimal exploration strategy is contingent to the logical structure of the environment's causal graph.
 
 % \subsection{Limitations}
 
