@@ -202,13 +202,6 @@ By acting in an environment according to a stochastic policy, an agent can deter
 \section{Reinforcement Learning Techniques}
 This section will differentiate between the various types of reinforcement learning techniques, in order to understand the motivation behind later models. 
 
-\begin{figure}
-    \centering
-    \includegraphics[width=0.75\linewidth]{graphics/typesofrl.png}
-    \caption{Non-exhaustive summary of modern RL algorithms. Figure taken from \cite{SpinningUp2018}}.
-    \label{fig:rl_algorithms}
-\end{figure}
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Value-based Methods}
 For any given MDP with finite states and actions, there exists at least one deterministic stationary optimal policy. Value-based methods aim to discover the optimal action-value function $Q^*$, which is the action-value function in Equation \ref{eq:action-value} with an optimal policy and greedy strategy. Therefore, one can derive an optimal policy from $Q^*$ by taking actions that maximise value at each state, such that $\pi^* = \argmax_a Q^*(s,a)$.
@@ -274,7 +267,7 @@ This section will cover three crucial architectures in understanding modern deep
 \subsection{Deep Q-Learning Network {(DQN)}}
 The DQN architecture extends upon its tabular predecessor by employing an Artificial Neural Network to estimate $Q(s,a)$, with the aim of foregoing the need to experience every state in the environment to assign it an appropriate Q-value. This is especially useful for continuous and high-dimensional environments, such as Atari games \cite{mnih_playing_2013}, which are highly difficult for typical Q-learning.
 
-At its core, the DQN is composed of three components: an online Q-network, a target Q-network, and an experience replay. While the online Q-network is frequently updated to provide accurate estimates of $Q(s,a)$, the target network serves as a baseline that allows the Q-network to improve. The experience replay stores consecutive steps as they occur during training as a tuple of the form $(state,action,reward,next\_state,done)$. During training, the agent randomly samples batches of these experiences from the buffer and uses it to update the Q-network. Through the use of the target network and experience replay during training, we achieve much more stable training.
+At its core, the DQN is composed of three components: an online Q-network, a target Q-network, and an experience replay. While the online Q-network is frequently updated to provide accurate estimates of $Q(s,a)$, the target network serves as a baseline that allows the Q-network to improve. The experience replay stores consecutive steps as they occur during training as a tuple of the form $(s,a,r,s',d)$. During training, the agent randomly samples batches of these experiences from the buffer and uses it to update the Q-network. Through the use of the target network and experience replay during training, we achieve much more stable training.
 
 The loss function for the DQN is defined as \cite{mnih_playing_2013}:
 \begin{equation}
@@ -602,6 +595,10 @@ Just as the DQN revolutionized 'flat' RL by using deep neural networks to approx
 This section explores how the abstract components of HRL - the high-level "Manager" policies, the low-level "Worker" skills, and option termination conditions - can be successfully parameterized using deep neural networks. By combining the scaling power of deep learning with the structural advantages of hierarchy, these architectures can tackle complex, long-horizon tasks with sparse rewards that remain intractable for their 'flat' counterparts.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Goal-Conditioned Value Functions}
+To implement goal-conditioned logic in deep neural networks, modern architectures rely on Universal Value Function Approximators (UVFAs) \cite{pmlr-v37-schaul15}. Unlike standard value functions $V(s)$, UVFAs appproximate $V(s,g)$, allowing the Worker to generalise across different subgoals set by the Manager. This generalisation is critical for the sample efficiency of architectures like h-DQN and FuN.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Deep Options Learning}
 The Option-Critic architecture \cite{bacon_option-critic_2016} marked a significant conceptual leap from explicit subgoal identification techniques to end-to-end learning of all option components. Both the intra-option policies and termination conditions are parameterised using neural networks. The parameters are then updated simultaneously according to an options-equivalent form of the policy gradient theorem \ref{eq:policy-gradient-thrm}. 
 
@@ -681,19 +678,29 @@ The most notable innovation, however, is how goals are communicated. Unlike h-DQ
 Thus the Worker learns to follow the goal direction given to it in any state. The Manager is trained on the extrinsic reward from the environment, however the gradients from the Worker's policy are blocked and it does not know the actions taken by the Worker. This prevents the Manager from micromanaging the Worker and forces it to learn an abstract, high-level policy over goal directions.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Unsupervised Skills}
-Another class of methods focuses on discovering a set of diverse, general-purpose skills that are independent of any specific task. The Stochastic Neural Networks for HRL (SNN4HRL) architecture formalises this very similarly to goal-conditioned HRL \cite{florensa_stochastic_2017}. The high-level policy $\pi(z|s)$ observes the state $s$ and selects a skill $z$ for the low-level policy $\pi(a|s,z)$ to execute for a fixed duration. Skills are learned in an unsupervised pre-training phase, where the goal is to learn a set of skills that are diverse and distinguishable.
+\subsection{Unsupervised Skill Discovery}
+While goal-conditioned HRL allows for directing agents toward specific states, it often relies on a predefined goal space. A powerful alternative is to discover a set of diverse, general-purpose skills in an unsupervised manner, independent of any specific task \cite{florensa_stochastic_2017} \cite{eysenbach_diversity_2018}. The central hypothesis of this approach is that a good hierarchy is one where the lower-level policy learns distinguishable, reusable behaviours or skills that a high-level policy can easily control and sequence.
 
-The aim is to maximise the mutual information $I(S';Z)$ between skills $Z$ and the states $S'$ they lead to. A tractable proxy for this is to train a separate skill discriminator network $D(z|s,s')$ that tries to predict which skill $z$ was responsible for the transition $(s,s')$. Then, the skill-conditioned policy $\pi(a|s,z)$ is trained with an intrinsic reward derived from this discriminator:
+\subsubsection{Maximising Mutual Information}
+Formalised by architectures such as Stochastic Neural Networks for HRL (SNN4HRL) \cite{florensa_stochastic_2017}, this paradigm typically operates in two distinct phases: an unsupervised pre-training phase and a downstream task phase.
+
+During pre-training, the agent acts in a reward-free environment. The high-level policy $\pi(z|s)$ observes the current state $s$ and samples a latent skill variable $z$ from a fixed distribution. The low-level policy $\pi(a|s,z)$ executes this skill for a fixed duration. To ensure these skills are meaningful, the objective is to maximise the mutual information $I(S';Z)$ between the chosen skill $z$ and the resulting state $S'$.
+
+Intuitively, maximising this mutual information forces the agent to develop skills that lead to diverse and distinct regions of the state space, such that the resulting state is highly indicative of the skill that was used \cite{florensa_stochastic_2017}.
+
+\subsubsection{The Discriminator and Intrinsic Reward}
+Since direct computation of mutual information is often intractable, a variational lower bound is used. This is implemented via a skill discriminator network $D(z|s,s')$, which attempts to predict the skill $z$ given the transition $(s,s')$. The low-level policy is then trained using an intrinsic reward signal derived from the discriminator's confusion \cite{florensa_stochastic_2017}:
 
 \begin{equation}
     r_i = \log D(z|s,s') - \log p(z)
 \end{equation}
 
-Where $p(z)$ is a pre-defined probability distribution over the latent skills $z$. The objective encourages the policy to behave in a way that makes identifying which skill $z$ was active simple for the discriminator. This forces different $z$ vectors to produce noticeable different behaviours, thus creating a diverse set of skills. Afterwards, a high-level policy is trained on top of the (frozen) skill policy using extrinsic reward to guide problem solving by sequencing skills.
+Here, $p(z)$ is the prior probability of the skill. This reward structure encourages the low-level policy to behave in a way that makes the skill $z$ easily identifiable by the discriminator. Consequently, different $z$ vectors are forced to produce noticeably different trajectories, resulting in a diverse set of primitive behaviours.
+
+Once pre-training is complete, the low-level policy parameters are frozen. To solve a specific downstream task, a new high-level policy is trained to sequence these existing skills using the environment's extrinsic reward \cite{florensa_stochastic_2017}. This effectively reduces the complex problem of actuation to a simpler problem of skill selection.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Implementing Experience Replays}
+\section{Non-Stationarity and Off-Policy Correction}
 It has been seen in previous works \cite{haarnoja_soft_2018}\cite{zhao_sim--real_2020} that off-policy algorithms boast greater sample efficiency than their on-policy counterparts. The deep HRL models presented in the previous section were all on-policy techniques due to a crucial problem known as non-stationarity. When multiple communicating policies are trained in parallel, the semantic meanings of goals become volatile. For higher-level policies this means that a goal issued in the past would result in a vastly different resulting state if issued in the present. When this non-stationarity is not handled appropriately, agent performance fluctuates greatly and learning becomes inefficient as the agent must learn the value of actions many times.
 
 In this section, we will cover techniques that address this issue to make off-policy HRL algorithms more stable.
@@ -753,15 +760,19 @@ This loop is a powerful, self-reinforcing mechanism that allows for more structu
 This model assumes that all causal effects are non-spurious, once conditioned on parents, and immediate. Unfortunately, these assumptions leave two glaring points of fragility. Some variables may be highly correlated - perhaps due to having the same cause - but does not necessarily indicate a direct causal link. These "spurious correlations" can reduce exploration efficiency and prevent the agent from learning an optimal policy \cite{zhao_d3hrl_2025}. One-step, Markovian causality assumes all effects are immediate, but this is profoundly unrealistic in many long-horizon tasks - particularly in tasks that have variables with multiple parents. Thus, it would fail to discover any $X_{t-\tau} \rightarrow X_t$ dependencies where $\tau > 1$ and build an inaccurate causal hierarchy.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{D3HRL}
-Zhao et al. \cite{zhao_d3hrl_2025} aimed to address the above issues with their D3HRL model. To address the first problem of spurious links, they implemented conditional independence testing in their "Spurious Correlation Detection" module that filters them out of the candidate connections. A link between two variables $X \rightarrow Y$ is spurious and due to a common cause, then $X$ and $Y$ will be conditionally independent given this common cause (their parent sets). D3HRL implements this by estimating the conditional mutual information (CMI) between variables.
+Zhao et al. \cite{zhao_d3hrl_2025} aimed to address the above issues with their D3HRL model. To address the first problem of spurious links, they implemented conditional independence testing in their "Spurious Correlation Detection" module that filters them out of the candidate connections. A link between two variables $X \rightarrow Y$ is spurious and due to a common cause, then $X$ and $Y$ will be conditionally independent given this common cause (their parent sets). D3HRL implements this by estimating the conditional mutual information (CMI) between variables. This is given in Equation \ref{eq:cmi}, which measures how much knowing $X_{t-h}$ reduces uncertainty about $X_t$, given that we already know the parents.
 \begin{equation}
-    \widehat{I}_{\phi_{i}}\left(X_{t-h}^{j} \rightarrow X_{t}^{i}\right) = E\left[-\log \widehat{p}_{\phi_{i}}\left(X_{t}^{i} \mid \mathcal{PA}\left(X_{t}^{i}\right) \setminus X_{t-h}^{j}, \mathcal{PA}\left(X_{t-h}^{j}\right)\right) \\ + \log \widehat{p}_{\phi_{i}}\left(X_{t}^{i} \mid \mathcal{PA}\left(X_{t}^{i}\right), \mathcal{PA}\left(X_{t-h}^{j}\right)\right)\right]
+    \begin{split}
+        \widehat{I}_{\phi_{i}}\left(X_{t-h}^{j} \rightarrow X_{t}^{i}\right) = E\bigg[-\log \widehat{p}_{\phi_{i}}\left(X_{t}^{i} \mid \mathcal{PA}\left(X_{t}^{i}\right) \setminus X_{t-h}^{j}, \mathcal{PA}\left(X_{t-h}^{j}\right)\right) \\
+        + \log \widehat{p}_{\phi_{i}}\left(X_{t}^{i} \mid \mathcal{PA}\left(X_{t}^{i}\right), \mathcal{PA}\left(X_{t-h}^{j}\right)\right)\bigg]
+    \end{split}
+    \label{eq:cmi}
 \end{equation}
 If the CMI value is below a certain threshold $\epsilon_{\textbf{CMI}}$, the variables are considered conditionally independent and the link $X \rightarrow Y$ is judged to be spurious and removed from the pool of candidate connections.
 
 The issue of delayed effects was addressed by designing a Causal Factored-SMDP which integrates concepts from SMDPs and Factored-MDPs - which are designed to handle overlapping sub-state transitions. The one-step SCM is replaced with a Time Series Graphical Model (TSGM) that explicitly models causal relationships across multiple time steps. D3HRL runs multiple SCM learning processses in parallel that search for causal links of a specific rank. That is, learner $i$ searches for $i$-step causal links up to a maximum time span $n$.
 
-The empirical results found \cite{zhao_d3hrl_2025} validate D3HRL as superior to CDHRL across several tasks in the 2D-Minecraft environment in terms of Structural Hemming Distance - where D3HRL vastly outperformed CDHRL across all tasks - and subgoal training efficiency. However, it was found that, for some tasks, increasing the maximum time span did not affect training efficiency but led to longer experiment times.
+The empirical results found \cite{zhao_d3hrl_2025} validate D3HRL as superior to CDHRL across several tasks in the 2D-Minecraft environment in terms of Structural Hamming Distance - where D3HRL vastly outperformed CDHRL across all tasks - and subgoal training efficiency. However, it was found that, for some tasks, increasing the maximum time span did not affect training efficiency but led to longer experiment times.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsubsection{HRL with Causal Intervention}
